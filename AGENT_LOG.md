@@ -12,3 +12,26 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Changed by hand:
 
 -->
+## 2026-12-15 · ChatGPT assistance
+
+- Goal: Build and test an MCP server from scratch.
+- Delegated: Asked ChatGPT for explanations, coding guidance, code examples and testing instructions.
+- Checkpoints: 3/8, 8/12, 9/12 and finally 12/12 checks passed.
+- Went wrong: Initially had difficulty using GitHub, navigating the editor and implementing error handling.
+- Changed by hand: Entered and edited the server code, ran tests and recorded the session transcript.
+
+## 2026-12-15 · Gemini CLI
+
+- Goal: Connect an AI agent to the MCP server.
+- Delegated: Attempted to configure Gemini CLI.
+- Checkpoints: Gemini CLI started successfully.
+- Went wrong: Authentication was not completed.
+- Changed by hand: Switched to GitHub Copilot as an alternative.
+
+## 2026-12-16 · GitHub Copilot
+
+- Goal: Test the MCP server and perform the description experiment.
+- Delegated: Asked Copilot what lecture 7 covers.
+- Checkpoints: Copilot successfully called find_lecture before and after the description change.
+- Went wrong: Both questions were asked in the same conversation, which may have influenced the experiment.
+- Changed by hand: Modified the tool description, restarted the MCP server and documented the results.

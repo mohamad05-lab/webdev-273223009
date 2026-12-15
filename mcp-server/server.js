@@ -14,7 +14,7 @@ function textResult(id, text, isError) {
 }
 const tools = [{
   name: 'find_lecture',
-  description: 'Find a course lecture by its number and return its title and topics.',
+  description: 'Look up course information.',
   inputSchema: {
     type: 'object',
     properties: {

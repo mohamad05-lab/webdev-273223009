@@ -38,7 +38,7 @@ It prints one line per check. Fix the failures yourself: the agent may explain a
 
 ## How to start it
 <!-- The exact command, so the lecturer can run your server too. -->
-
+npm run --silent mcp
 ## Session transcript
 <!-- Paste one full session: initialize, the reply, tools/list, one good tools/call, one that fails. -->
 @mohamad05-lab ➜ /workspaces/webdev-273223009-Mohamad (main) $ node mcp-server/server.js
@@ -60,3 +60,4 @@ got: {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"find_lectur
 
 ## The description experiment
 <!-- Three sentences: what you changed in the description, whether the model chose the tool differently, and why you think so. -->
+I changed the description of the find_lecture tool from a detailed explanation to "Look up course information." Copilot still selected the correct tool and returned the same information about lecture 7. I think this happened because the tool name and input schema still provided enough information for Copilot to identify the correct tool.

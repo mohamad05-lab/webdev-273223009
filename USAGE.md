@@ -4,3 +4,6 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 
 | Date | Tool | Input tokens | Output tokens | Credits (if no tokens) | List-price cost |
 |---|---|---|---|---|---|
+| 2026-12-15 | ChatGPT | N/A | N/A | N/A | Unknown |
+| 2026-12-15 | Gemini CLI | N/A | N/A | N/A | Unknown |
+| 2026-12-16 | GitHub Copilot | N/A | N/A | Not recorded | Unknown |
