@@ -60,12 +60,21 @@ if (msg.method === 'tools/call') {
 const args = msg.params.arguments || {};
 if (name === 'find_lecture') {
   const lecture = lectures.find((l) => l.number === args.number);
+  if (!lecture) {
+    return textResult(msg.id, 'There is no lecture ' + args.number + '. The course has lectures 1 to 12.', true);
+}
   return textResult(msg.id, 'Lecture ' + lecture.number + ': ' + lecture.title + '. Topics: ' + lecture.topics, false);
 }
 if (name === 'search_topics') {
     const keyword = args.keyword.toLowerCase();
-    const matches = lectures.filter((l) => l.______.toLowerCase().includes(keyword));
+    const matches = lectures.filter((l) => l.topics.toLowerCase().includes(keyword));
+    const text = matches.map((l) => l.title).join('\n');
+    return textResult(msg.id, text, false);
 }
+return { jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Unknown tool: ' + name } };
+}
+if (msg.id !== undefined) {
+  return { jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'Unknown method: ' + msg.method } };
 }
 return null;
 }
