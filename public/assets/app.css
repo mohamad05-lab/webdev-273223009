@@ -1,0 +1,154 @@
+:root {
+  color-scheme: light;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  color: #172c2a;
+  background: #edf2eb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    linear-gradient(135deg, rgba(28, 91, 72, 0.06) 25%, transparent 25%) 0 0 / 28px 28px,
+    #edf2eb;
+}
+
+.login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 430px) minmax(220px, 360px);
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  min-height: 100vh;
+  padding: 48px 24px;
+}
+
+.login-panel {
+  padding: 40px;
+  border: 1px solid #d5dfd4;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(23, 44, 42, 0.08);
+}
+
+.eyebrow {
+  margin: 0 0 18px;
+  color: #28664f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 36px;
+  font-weight: 500;
+}
+
+.intro {
+  margin: 12px 0 28px;
+  color: #566a63;
+  line-height: 1.55;
+}
+
+form {
+  display: grid;
+  gap: 10px;
+}
+
+label {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #bbc9be;
+  border-radius: 5px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 3px solid #e0a044;
+  outline-offset: 2px;
+}
+
+button {
+  min-height: 48px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 5px;
+  background: #1c5b48;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+button:hover {
+  background: #164a3a;
+}
+
+.form-error {
+  margin: 0 0 16px;
+  color: #9c2f25;
+  font-size: 14px;
+}
+
+.campus-note {
+  color: #1c5b48;
+}
+
+.note-mark {
+  display: grid;
+  width: 58px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #1c5b48;
+  border-radius: 50%;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+}
+
+.campus-note p {
+  margin: 22px 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+.events-shell {
+  width: min(100% - 40px, 880px);
+  margin: 0 auto;
+  padding: 72px 0;
+}
+
+@media (max-width: 700px) {
+  .login-layout {
+    grid-template-columns: minmax(0, 430px);
+    gap: 24px;
+    padding: 24px 16px;
+  }
+
+  .login-panel {
+    padding: 28px 24px;
+  }
+
+  .campus-note {
+    display: none;
+  }
+}

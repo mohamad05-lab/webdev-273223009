@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: club_events
+      POSTGRES_USER: club_events
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - club_events_pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+      - ./db:/workspace-db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U club_events -d club_events"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  club_events_pgdata:

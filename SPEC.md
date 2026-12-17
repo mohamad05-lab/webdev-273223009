@@ -1,4 +1,4 @@
-# <Project name>
+# Club Events
 
 <!-- Exercise 2. Write the non-goals first. Every acceptance criterion must be checkable in under a minute.
      Keep these headings exactly as they are: the self-checks look for them by name.
@@ -6,27 +6,31 @@
 
 ## Project option
 <!-- One line: lab booking, study groups, club events, or the own project the lecturer approved. -->
-
+Club events.
 ## Goals
-
+- Students can browse upcoming club events and reserve available places.
+- Organizers can create events, set participant limits and manage registrations.
 ## Non-goals
-
+- No paid tickets or online payments.
+- No automatic email or push notifications.
+- No separate mobile application.
 ## Constraints
-
+- Use Node.js, Express, PostgreSQL, HTML, CSS and JavaScript.
+- Passwords must be securely hashed and never stored as plain text.
 ## The model feature
 <!-- Which model, which modality, and what it does for a user.
      Name three things or the check fails: the input it receives, the output it produces,
      and what happens when the model is slow, rate-limited or wrong. -->
-- Model:
-- Input:
-- Output:
-- When it fails:
+- Model: Gemini 2.5 Flash.
+- Input: Event title and keywords entered by the organizer.
+- Output: A suggested event description that the organizer can edit before saving.
+- When it fails: If the model is unavailable, slow or returns an invalid response, the organizer can write the description manually.
 
 ## Auth
 <!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
-- Local:
-- Provider:
-- Linking:
+- Local: Users sign in with their email and password. Passwords are stored as bcrypt hashes.
+- Provider: Sign in with Google using OAuth 2.0.
+- Linking: Google sign-in is linked to an existing account only after verified email matching and confirmation of account ownership.
 
 ## MCP tools
 <!-- At least three tools your own MCP server exposes over this project's data.
@@ -34,10 +38,17 @@
      A description shorter than 20 characters is not a description. -->
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-|  |  |  |
+| `list_events` | Lists upcoming club events and their available places. | Signed-in users |
+| `my_reservations` | Shows events that the signed-in student has reserved. | Reservation owner |
+| `reserve_event` | Reserves a place at an event if there are available places. | Signed-in students |
 
 ## UI
 <!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
+- Stack: HTML, CSS and JavaScript.
+- Screen 1: Sign-in page.
+- Screen 2: Upcoming club events with available places.
+- Screen 3: Event details with reservation and cancellation buttons.
+- Each screen handles loading, empty, error and success states.
 
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
@@ -47,10 +58,19 @@
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
      Say who acts, what they see, and what must be true in the database. -->
-- [AC-1] <example> A member who signs up for an event with no free places sees "This event is full", and no new row appears in `registrations`.
+- - [AC-1] When a student reserves an available place, they see ___.
+- [AC-2] When an event is full, the student sees ___.
+- [AC-3] When a student registers twice, the website ___.
+- [AC-4] When a student cancels a reservation, ___.
+- [AC-5] When an organizer creates an event, ___.
+- [AC-6] When a regular student tries to edit an event, ___.
+- [AC-7] When a student signs in with Google using their existing verified email, ___.
+- [AC-8] When the AI feature is unavailable, ___.
 
-### Slice 1: sign-in and <list screen>
-
+### Slice 1: sign-in and the upcoming events list
+- [AC-9] A visitor who opens the events page without signing in is redirected to the login page.
+- [AC-10] A student who signs in successfully sees upcoming events with their titles, dates and available places.
+- [AC-11] When an event is deleted from the database, it disappears from the events page after refreshing.
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
