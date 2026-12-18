@@ -68,7 +68,7 @@ Club events.
 - [AC-8] When the AI feature is unavailable, ___.
 
 ### Slice 1: sign-in and the upcoming events list
-- [AC-9] A visitor who opens the events page without signing in is redirected to the login page.
+- [AC-9] After completing the GitHub Codespaces private-port authentication gate, a visitor without a Club Events session who opens `/events` is redirected (`302`) to `/login`.
 - [AC-10] A student who signs in successfully sees upcoming events with their titles, dates and available places.
 - [AC-11] When an event is deleted from the database, it disappears from the events page after refreshing.
 ## Traceability
@@ -79,3 +79,7 @@ Club events.
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
+- AC-9 passed manually: an unauthenticated request to `/events` returned `302 Found` with `Location: /login`. InPrivate browsing first showed GitHub Codespaces' private-port authentication gate; this is an outer deployment gate, separate from the Club Events redirect.
+- AC-10 passed manually: the signed-in website displayed all three seeded events with the correct titles, dates, and available-place counts of 23, 32, and 39.
+- AC-11 passed manually: `Board Games Social`, which had no reservations, disappeared after deletion and refresh. The original record was restored, and all three events appeared again.
+- No Slice 1 behavior was missed or reinterpreted. The approved AC-9 clarification separates the GitHub Codespaces private-port gate from the Club Events session redirect. AC-9 and AC-11 have manual verification only. The AC-10 automated test covers the service's event data mapping; browser rendering was verified manually.

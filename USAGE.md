@@ -7,3 +7,4 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 | 2026-12-15 | ChatGPT | N/A | N/A | N/A | Unknown |
 | 2026-12-15 | Gemini CLI | N/A | N/A | N/A | Unknown |
 | 2026-12-16 | GitHub Copilot | N/A | N/A | Not recorded | Unknown |
+| 2026-12-18 | GitHub Copilot | N/A | N/A | Not recorded | Unknown |
