@@ -87,16 +87,16 @@ Club events.
 | AC-7 | |
 | AC-8 | |
 | AC-9 | |
-| AC-10 | |
+| AC-10 | `test/reservationsApi.test.js`: “AC-10 events include the signed-in student reservation information” |
 | AC-11 | |
-| AC-12 | |
-| AC-13 | |
-| AC-14 | |
-| AC-15 | |
-| AC-16 | |
-| AC-17 | |
-| AC-18 | |
-| AC-19 | |
+| AC-12 | `test/reservationsApi.test.js`: “AC-12 reservation endpoint returns 201 and creates the reservation” |
+| AC-13 | `test/reservationsApi.test.js`: “AC-13 full event reservation returns 409 and does not add a row”; `test/reservationsService.test.js`: “AC-13 concurrent reservations cannot exceed event capacity” |
+| AC-14 | `test/reservations.integration.test.js`: “AC-14 a student cannot have duplicate confirmed reservations for an event”; `test/reservationsApi.test.js`: “AC-14 duplicate reservation endpoint returns 409 without a second row” |
+| AC-15 | `test/reservationsApi.test.js`: “AC-15 cancellation endpoint returns 204 and deletes the owner reservation” |
+| AC-16 | `test/reservationsApi.test.js`: “AC-16 cancellation endpoint returns 403 for another student” |
+| AC-17 | `test/reservationsApi.test.js`: “AC-17 unauthenticated reserve and cancel requests return 401 without changes” |
+| AC-18 | `test/reservationsApi.test.js`: “AC-18 nonexistent event or reservation returns 404” |
+| AC-19 | `test/reservationsApi.test.js`: “AC-19 database failure returns 500 without partial changes” |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->

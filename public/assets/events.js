@@ -33,12 +33,13 @@ function createSkeleton() {
   return item;
 }
 
-function showMessage(state, message) {
+function showMessage(state, message, { showEvents = state === 'success' } = {}) {
   eventsState.hidden = false;
   eventsState.dataset.state = state;
   eventsMessage.textContent = message;
-  eventsList.hidden = state !== 'success';
-  eventsList.setAttribute('aria-busy', 'false');
+  eventsState.querySelector('a')?.remove();
+  eventsList.hidden = !showEvents;
+  eventsList.setAttribute('aria-busy', String(state === 'loading'));
   retryButton.hidden = state !== 'error';
 }
 
@@ -98,7 +99,36 @@ function createEventCard(event) {
   label.textContent = event.availablePlaces === 1 ? 'place available' : 'places available';
   availability.append(count, label);
 
-  item.append(dateTile, details, availability);
+  const reservationControls = document.createElement('div');
+  reservationControls.className = 'reservation-controls';
+  const reservationStatus = document.createElement('p');
+  reservationStatus.className = 'reservation-status';
+  reservationStatus.setAttribute('role', 'status');
+  reservationStatus.setAttribute('aria-live', 'polite');
+  if (event.reservationId) {
+    reservationStatus.textContent = 'You have a reservation.';
+  } else if (event.availablePlaces === 0) {
+    reservationStatus.textContent = 'This event is full.';
+  } else {
+    reservationStatus.textContent = 'You have not reserved a place.';
+  }
+
+  const actionButton = document.createElement('button');
+  actionButton.className = 'reservation-button';
+  actionButton.type = 'button';
+  actionButton.dataset.eventId = event.id;
+  if (event.reservationId) {
+    actionButton.dataset.action = 'cancel';
+    actionButton.dataset.reservationId = event.reservationId;
+    actionButton.textContent = 'Cancel reservation';
+  } else {
+    actionButton.dataset.action = 'reserve';
+    actionButton.textContent = event.availablePlaces === 0 ? 'Event full' : 'Reserve place';
+    actionButton.disabled = event.availablePlaces === 0;
+  }
+  reservationControls.append(reservationStatus, actionButton);
+
+  item.append(dateTile, details, availability, reservationControls);
   return item;
 }
 
@@ -109,10 +139,27 @@ function isValidEvent(event) {
     && event.title.trim().length > 0
     && typeof event.date === 'string'
     && Number.isInteger(event.availablePlaces)
-    && event.availablePlaces >= 0;
+    && event.availablePlaces >= 0
+    && (event.reservationId === null
+      || (typeof event.reservationId === 'string' && event.reservationId.length > 0));
 }
 
-async function loadEvents() {
+function addSignInLink() {
+  const signInLink = document.createElement('a');
+  signInLink.href = '/login';
+  signInLink.textContent = 'Sign in';
+  eventsState.append(' ', signInLink);
+}
+
+function showReservationError(button, message) {
+  const status = button.closest('.event-card')?.querySelector('.reservation-status');
+  if (status) {
+    status.dataset.state = 'error';
+    status.textContent = message;
+  }
+}
+
+async function loadEvents({ message, messageState = 'success' } = {}) {
   showLoading();
 
   try {
@@ -138,21 +185,104 @@ async function loadEvents() {
     }
 
     eventsList.replaceChildren(...payload.events.map(createEventCard));
-    eventsList.hidden = false;
-    eventsList.setAttribute('aria-busy', 'false');
-    showMessage('success', `${payload.events.length} upcoming ${payload.events.length === 1 ? 'event' : 'events'}`);
+    showMessage(
+      messageState,
+      message || `${payload.events.length} upcoming ${payload.events.length === 1 ? 'event' : 'events'}`,
+      { showEvents: true },
+    );
   } catch (error) {
     if (error.status === 401) {
       showMessage('error', 'Your session has expired. Sign in again, then return to events.');
-      const signInLink = document.createElement('a');
-      signInLink.href = '/login';
-      signInLink.textContent = 'Sign in';
-      eventsState.append(' ', signInLink);
+      addSignInLink();
     } else {
       showMessage('error', 'We could not load events right now. Check your connection and try again.');
     }
   }
 }
 
+async function changeReservation(button) {
+  const action = button.dataset.action;
+  const eventId = button.dataset.eventId;
+  const reservationId = button.dataset.reservationId;
+  const status = button.closest('.event-card')?.querySelector('.reservation-status');
+  button.disabled = true;
+  button.textContent = action === 'reserve' ? 'Reserving...' : 'Cancelling...';
+  if (status) {
+    status.dataset.state = 'loading';
+    status.textContent = action === 'reserve'
+      ? 'Reserving your place...'
+      : 'Cancelling your reservation...';
+  }
+
+  const endpoint = action === 'reserve'
+    ? `/api/events/${encodeURIComponent(eventId)}/reservations`
+    : `/api/reservations/${encodeURIComponent(reservationId)}`;
+
+  try {
+    const response = await fetch(endpoint, {
+      method: action === 'reserve' ? 'POST' : 'DELETE',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+
+    if ((action === 'reserve' && response.status === 201)
+      || (action === 'cancel' && response.status === 204)) {
+      await loadEvents({
+        message: action === 'reserve'
+          ? 'Reservation confirmed. Available places have been refreshed.'
+          : 'Reservation cancelled. Available places have been refreshed.',
+      });
+      return;
+    }
+
+    if (response.status === 409) {
+      const payload = await response.json();
+      const message = {
+        event_full: 'This event is full. Available places have been refreshed.',
+        duplicate_reservation: 'You already have a reservation for this event. Your reservation status has been refreshed.',
+      }[payload.error];
+      if (!message) {
+        showReservationError(button, 'We could not update your reservation. Please try again.');
+        return;
+      }
+      await loadEvents({ message, messageState: 'error' });
+      return;
+    }
+
+    if (response.status === 401) {
+      showMessage('error', 'Your session has expired. Sign in again, then return to events.');
+      addSignInLink();
+      return;
+    }
+
+    if (response.status === 403) {
+      showReservationError(button, 'You can only cancel your own reservation.');
+      return;
+    }
+
+    if (response.status === 404) {
+      await loadEvents({
+        message: 'The event or reservation was not found. The event list has been refreshed.',
+        messageState: 'error',
+      });
+      return;
+    }
+
+    showReservationError(button, 'We could not update your reservation. Please try again.');
+  } catch {
+    showReservationError(button, 'We could not reach the server. Check your connection and try again.');
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+      button.textContent = action === 'reserve' ? 'Reserve place' : 'Cancel reservation';
+    }
+  }
+}
+
 retryButton.addEventListener('click', loadEvents);
+eventsList.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (button && !button.disabled) changeReservation(button);
+});
 loadEvents();
