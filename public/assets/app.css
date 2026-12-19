@@ -109,6 +109,61 @@ button:hover {
   font-size: 14px;
 }
 
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: #64746c;
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: #d5dfd4;
+  content: "";
+}
+
+.google-signin {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bbc9be;
+  border-radius: 5px;
+  background: #fff;
+  color: #203832;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.google-signin:hover {
+  background: #f0f4ef;
+}
+
+#google-link-confirmation {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #d5dfd4;
+}
+
+#google-link-confirmation h2 {
+  margin: 0;
+  color: #203832;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+#google-link-confirmation p {
+  color: #566a63;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .campus-note {
   color: #1c5b48;
 }

@@ -84,7 +84,7 @@ Club events.
 | --- | --- |
 | AC-5 | `test/eventsManagementApi.test.js`: “AC-5 an organizer creates an event that appears in the events list” |
 | AC-6 | `test/eventsManagementApi.test.js`: “AC-6 a regular student cannot edit an event” |
-| AC-7 | |
+| AC-7 | `test/googleAuth.test.js`: “AC-7 a student confirms ownership to link Google without creating a duplicate account” |
 | AC-8 | |
 | AC-9 | |
 | AC-10 | `test/reservationsApi.test.js`: “AC-10 events include the signed-in student reservation information” |
@@ -104,3 +104,4 @@ Club events.
 - AC-10 passed manually: the signed-in website displayed all three seeded events with the correct titles, dates, and available-place counts of 23, 32, and 39.
 - AC-11 passed manually: `Board Games Social`, which had no reservations, disappeared after deletion and refresh. The original record was restored, and all three events appeared again.
 - No Slice 1 behavior was missed or reinterpreted. The approved AC-9 clarification separates the GitHub Codespaces private-port gate from the Club Events session redirect. AC-9 and AC-11 have manual verification only. The AC-10 automated test covers the service's event data mapping; browser rendering was verified manually.
+- AC-7 is covered by the isolated-database Google-linking integration test. The test uses a fake Google client and confirms an existing account's password before linking a verified matching email; it does not create Google-only accounts.

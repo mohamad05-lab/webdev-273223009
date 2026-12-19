@@ -17,6 +17,7 @@
         <p class="form-error" id="login-error" role="alert" hidden>
           Email or password is incorrect. Try again.
         </p>
+        <p class="form-error" id="google-error" role="alert" hidden></p>
         <form action="/login" method="post">
           <label for="email">Email</label>
           <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
@@ -24,6 +25,17 @@
           <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024">
           <button type="submit">Sign in</button>
         </form>
+        <div class="auth-divider" aria-hidden="true">or</div>
+        <a class="google-signin" href="/auth/google">Continue with Google</a>
+        <section id="google-link-confirmation" aria-labelledby="google-link-title" hidden>
+          <h2 id="google-link-title">Confirm account ownership</h2>
+          <p>To link this Google account, confirm your existing Club Events password.</p>
+          <form action="/auth/google/link" method="post">
+            <label for="google-link-password">Existing account password</label>
+            <input id="google-link-password" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+            <button type="submit">Confirm and link account</button>
+          </form>
+        </section>
       </section>
       <aside class="campus-note" aria-hidden="true">
         <span class="note-mark">CE</span>
