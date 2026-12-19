@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('node:path');
 const authRoutes = require('./routes/authRoutes');
 const eventsRoutes = require('./routes/eventsRoutes');
+const reservationsRoutes = require('./routes/reservationsRoutes');
 
 const app = express();
 const ASSETS_DIRECTORY = path.join(__dirname, '../public/assets');
@@ -14,6 +15,7 @@ app.use('/assets', express.static(ASSETS_DIRECTORY, { fallthrough: false }));
 app.get('/', (req, res) => res.redirect(302, '/events'));
 app.use(authRoutes);
 app.use(eventsRoutes);
+app.use(reservationsRoutes);
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'not_found' });

@@ -20,7 +20,7 @@ router.get(
   requireApiAuthentication,
   async (req, res, next) => {
     try {
-      const events = await eventsService.listUpcomingEvents();
+    const events = await eventsService.listUpcomingEvents(req.user.id);
       res.set('Cache-Control', 'no-store');
       res.json({ events });
     } catch (error) {
