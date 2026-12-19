@@ -75,8 +75,10 @@ async function createFixture(context, { capacity = 5, studentCount = 1 } = {}) {
   return { eventId, studentIds, tokens };
 }
 
-async function request(path, { method = 'GET', token } = {}) {
-  const headers = token ? { cookie: `club_session=${token}` } : {};
+async function request(path, { method = 'GET', token, origin = baseUrl } = {}) {
+  const headers = {};
+  if (origin) headers.origin = origin;
+  if (token) headers.cookie = `club_session=${token}`;
   return fetch(`${baseUrl}${path}`, { method, headers });
 }
 
@@ -237,6 +239,33 @@ databaseTest('AC-17 unauthenticated reserve and cancel requests return 401 witho
 
   assert.equal(reserveResponse.status, 401);
   assert.equal(cancelResponse.status, 401);
+  assert.equal(await countConfirmedReservations(eventId), 1);
+});
+
+databaseTest('cross-origin reservation mutations are rejected without database changes', async (context) => {
+  const { eventId, studentIds, tokens } = await createFixture(context);
+  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId);
+  const attackerOrigin = 'https://attacker.example';
+
+  const reserveResponse = await request(`/api/events/${eventId}/reservations`, {
+    method: 'POST',
+    token: tokens.get(studentIds[0]),
+    origin: attackerOrigin,
+  });
+  const cancelResponse = await request(`/api/reservations/${reservation.id}`, {
+    method: 'DELETE',
+    token: tokens.get(studentIds[0]),
+    origin: attackerOrigin,
+  });
+  const missingOriginResponse = await request(`/api/events/${eventId}/reservations`, {
+    method: 'POST',
+    token: tokens.get(studentIds[0]),
+    origin: null,
+  });
+
+  assert.equal(reserveResponse.status, 403);
+  assert.equal(cancelResponse.status, 403);
+  assert.equal(missingOriginResponse.status, 403);
   assert.equal(await countConfirmedReservations(eventId), 1);
 });
 

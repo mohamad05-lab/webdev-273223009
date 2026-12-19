@@ -4,6 +4,7 @@ const {
   loadSessionUser,
   requireApiAuthentication,
 } = require('../middleware/authentication');
+const { requireSameOrigin } = require('../middleware/csrfProtection');
 
 const router = express.Router();
 const RESERVATION_ERROR_STATUS = {
@@ -26,6 +27,7 @@ router.post(
   '/api/events/:eventId/reservations',
   loadSessionUser,
   requireApiAuthentication,
+  requireSameOrigin,
   async (req, res, next) => {
     try {
       const reservation = await reservationsService.reserveEvent(req.user.id, req.params.eventId);
@@ -40,6 +42,7 @@ router.delete(
   '/api/reservations/:reservationId',
   loadSessionUser,
   requireApiAuthentication,
+  requireSameOrigin,
   async (req, res, next) => {
     try {
       await reservationsService.cancelReservation(req.user.id, req.params.reservationId);

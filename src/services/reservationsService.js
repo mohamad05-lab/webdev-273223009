@@ -10,6 +10,18 @@ class ReservationError extends Error {
   }
 }
 
+async function listMyReservations(userId) {
+  const reservations = await reservationsData.listForUser(userId);
+  return reservations
+    .filter((reservation) => reservation.status === 'confirmed')
+    .map((reservation) => ({
+      id: reservation.id,
+      eventId: reservation.event_id,
+      eventTitle: reservation.title,
+      eventDate: reservation.starts_at.toISOString(),
+    }));
+}
+
 async function reserveEvent(userId, eventId) {
   return reservationsData.withTransaction(async (transaction) => {
     const event = await transaction.lockEvent(eventId);
@@ -52,4 +64,9 @@ async function cancelReservation(userId, reservationId) {
   });
 }
 
-module.exports = { ReservationError, cancelReservation, reserveEvent };
+module.exports = {
+  ReservationError,
+  cancelReservation,
+  listMyReservations,
+  reserveEvent,
+};

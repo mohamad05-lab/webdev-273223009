@@ -10,10 +10,14 @@ Your hand-written MCP server lives in this folder. Write it in any language you 
 | `messages.jsonl` | The messages a client sends, in order, with what your server must answer. |
 | `check.mjs` | The self-check. It starts your server, sends those messages and tells you what is wrong. |
 
-## The two tools
+## Exercise 1 tools
 
 1. **`find_lecture`**: everyone writes this one. Input: `number` (1 to 10). It returns the title and topics of that lecture from `lectures.json`. A number outside the range is not a crash and not a protocol error: it is a result with `isError: true` and a readable message.
 2. **One of your own**: anything useful that reads local data. Give it a description a model can choose by. Every tool needs one: the self-check applies the same rule to all of them, because a description is the only thing a model reads when it decides what to call.
+
+## Exercise 3 project tools
+
+The server also provides `list_events`, `my_reservations`, and `reserve_event`. These tools call the same services as the HTTP API. `MCP_TOKEN` must be an active Club Events session token; the server resolves the caller from that session, and tool arguments must not supply a user ID. The Exercise 1 lecture tools remain available.
 
 ## Where this goes next
 

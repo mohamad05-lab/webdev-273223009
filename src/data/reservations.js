@@ -1,5 +1,23 @@
 const { pool } = require('./db');
 
+async function listForUser(userId) {
+  const result = await pool.query(
+    `SELECT reservations.id,
+            reservations.event_id,
+            reservations.user_id,
+            reservations.status,
+            reservations.created_at,
+            events.title,
+            events.starts_at
+     FROM reservations
+     JOIN events ON events.id = reservations.event_id
+     WHERE reservations.user_id = $1
+     ORDER BY events.starts_at ASC`,
+    [userId],
+  );
+  return result.rows;
+}
+
 async function withTransaction(work) {
   const client = await pool.connect();
   let transactionStarted = false;
@@ -91,4 +109,4 @@ async function withTransaction(work) {
   }
 }
 
-module.exports = { withTransaction };
+module.exports = { listForUser, withTransaction };
