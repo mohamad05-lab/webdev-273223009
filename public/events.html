@@ -27,6 +27,32 @@
         <p class="intro">Find an event, check available places, and reserve your spot.</p>
       </section>
 
+      <section id="organizer-tools" class="organizer-tools" aria-labelledby="event-editor-title" hidden>
+        <h2 id="event-editor-title">Create an event</h2>
+        <p>Share an upcoming event with the campus community.</p>
+        <form id="event-form" class="event-form">
+          <div class="event-form-fields">
+            <label class="event-form-field" for="event-title">
+              Event title
+              <input id="event-title" name="title" type="text" required>
+            </label>
+            <label class="event-form-field" for="event-date">
+              Date and time
+              <input id="event-date" name="date" type="datetime-local" required>
+            </label>
+            <label class="event-form-field" for="event-capacity">
+              Capacity
+              <input id="event-capacity" name="capacity" type="number" min="1" step="1" required>
+            </label>
+          </div>
+          <p id="event-form-message" class="event-form-message" role="status" aria-live="polite" hidden></p>
+          <div class="event-form-actions">
+            <button id="event-save" type="submit">Create event</button>
+            <button id="event-cancel-edit" class="event-form-cancel" type="button" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </section>
+
       <section class="events-section" aria-labelledby="list-title">
         <div class="section-heading">
           <h2 id="list-title">On the calendar</h2>

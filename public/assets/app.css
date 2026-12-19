@@ -137,6 +137,88 @@ button:hover {
   padding: 66px 0 96px;
 }
 
+.organizer-tools {
+  margin-bottom: 32px;
+  padding: 22px;
+  border: 1px solid #d5dfd4;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(23, 44, 42, 0.035);
+}
+
+.organizer-tools h2 {
+  margin: 0;
+  color: #203832;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.organizer-tools > p {
+  margin: 8px 0 18px;
+  color: #64746c;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.event-form {
+  gap: 12px;
+}
+
+.event-form-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(100px, 0.8fr);
+  gap: 14px;
+}
+
+.event-form-field {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  margin: 0;
+}
+
+.event-form-field input {
+  min-height: 44px;
+}
+
+.event-form-message {
+  margin: 0;
+  color: #28664f;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.event-form-message[data-state="error"] {
+  color: #8c352d;
+}
+
+.event-form-message[data-state="loading"] {
+  color: #64746c;
+}
+
+.event-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.event-form-actions button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+}
+
+.event-form-cancel {
+  border: 1px solid #9eaaa0;
+  background: #fff;
+  color: #1c5b48;
+}
+
+.event-form-cancel:hover {
+  background: #f0f4ef;
+}
+
 .events-body {
   color: #203832;
 }
@@ -422,6 +504,20 @@ button:hover {
   cursor: not-allowed;
 }
 
+.event-edit-button {
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #9eaaa0;
+  background: #fff;
+  color: #1c5b48;
+  font-size: 13px;
+}
+
+.event-edit-button:hover {
+  background: #f0f4ef;
+}
+
 .retry-button {
   min-height: 44px;
   margin-top: 14px;
@@ -514,6 +610,15 @@ button:hover {
 
   .events-heading h1 {
     font-size: 34px;
+  }
+
+  .organizer-tools {
+    padding: 18px;
+  }
+
+  .event-form-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
   .section-heading {

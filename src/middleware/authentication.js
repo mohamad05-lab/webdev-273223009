@@ -36,9 +36,17 @@ function requireApiAuthentication(req, res, next) {
   next();
 }
 
+function requireOrganizer(req, res, next) {
+  if (req.user.role !== 'organizer') {
+    return res.status(403).json({ error: 'organizer_required' });
+  }
+  next();
+}
+
 module.exports = {
   loadSessionUser,
   requireApiAuthentication,
+  requireOrganizer,
   requirePageAuthentication,
   SESSION_COOKIE,
 };

@@ -57,7 +57,7 @@ Club events.
 ## Acceptance criteria
 
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
-     test('AC-3 a booking that overlaps another is refused with 409', ...).
+     test('AC-N a booking that overlaps another is refused with 409', ...).
      Say who acts, what they see, and what must be true in the database. -->
 - [AC-5] When an organizer creates an event with valid details, the event is saved and appears in the events list.
 - [AC-6] When a regular student attempts to edit an event, the request returns 403 and the event remains unchanged.
@@ -82,8 +82,8 @@ Club events.
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-5 | |
-| AC-6 | |
+| AC-5 | `test/eventsManagementApi.test.js`: “AC-5 an organizer creates an event that appears in the events list” |
+| AC-6 | `test/eventsManagementApi.test.js`: “AC-6 a regular student cannot edit an event” |
 | AC-7 | |
 | AC-8 | |
 | AC-9 | |

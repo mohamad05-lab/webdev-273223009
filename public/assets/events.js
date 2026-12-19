@@ -2,6 +2,17 @@ const eventsList = document.querySelector('#events-list');
 const eventsState = document.querySelector('#events-state');
 const eventsMessage = document.querySelector('#events-message');
 const retryButton = document.querySelector('#retry-events');
+const organizerTools = document.querySelector('#organizer-tools');
+const eventForm = document.querySelector('#event-form');
+const eventEditorTitle = document.querySelector('#event-editor-title');
+const eventTitleInput = document.querySelector('#event-title');
+const eventDateInput = document.querySelector('#event-date');
+const eventCapacityInput = document.querySelector('#event-capacity');
+const eventFormMessage = document.querySelector('#event-form-message');
+const eventSaveButton = document.querySelector('#event-save');
+const eventCancelButton = document.querySelector('#event-cancel-edit');
+let canManageEvents = false;
+let currentEvents = new Map();
 
 function showLoading() {
   eventsState.hidden = false;
@@ -61,7 +72,7 @@ function formatEventDate(value) {
   };
 }
 
-function createEventCard(event) {
+function createEventCard(event, isOrganizer) {
   const item = document.createElement('li');
   item.className = 'event-card';
 
@@ -128,6 +139,16 @@ function createEventCard(event) {
   }
   reservationControls.append(reservationStatus, actionButton);
 
+  if (isOrganizer) {
+    const editButton = document.createElement('button');
+    editButton.className = 'event-edit-button';
+    editButton.type = 'button';
+    editButton.dataset.editEventId = event.id;
+    editButton.setAttribute('aria-label', `Edit ${event.title}`);
+    editButton.textContent = 'Edit event';
+    reservationControls.append(editButton);
+  }
+
   item.append(dateTile, details, availability, reservationControls);
   return item;
 }
@@ -138,6 +159,8 @@ function isValidEvent(event) {
     && typeof event.title === 'string'
     && event.title.trim().length > 0
     && typeof event.date === 'string'
+    && Number.isInteger(event.capacity)
+    && event.capacity > 0
     && Number.isInteger(event.availablePlaces)
     && event.availablePlaces >= 0
     && (event.reservationId === null
@@ -149,6 +172,105 @@ function addSignInLink() {
   signInLink.href = '/login';
   signInLink.textContent = 'Sign in';
   eventsState.append(' ', signInLink);
+}
+
+function showEventFormMessage(state, message) {
+  eventFormMessage.hidden = false;
+  eventFormMessage.dataset.state = state;
+  eventFormMessage.textContent = message;
+}
+
+function resetEventForm() {
+  eventForm.reset();
+  eventForm.dataset.eventId = '';
+  eventEditorTitle.textContent = 'Create an event';
+  eventSaveButton.textContent = 'Create event';
+  eventCancelButton.hidden = true;
+  eventFormMessage.hidden = true;
+  eventFormMessage.textContent = '';
+}
+
+function toLocalDateTime(value) {
+  const date = new Date(value);
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
+
+function editEvent(eventId) {
+  const event = currentEvents.get(eventId);
+  if (!event) return;
+
+  eventForm.dataset.eventId = event.id;
+  eventEditorTitle.textContent = 'Edit event';
+  eventTitleInput.value = event.title;
+  eventDateInput.value = toLocalDateTime(event.date);
+  eventCapacityInput.value = String(event.capacity);
+  eventSaveButton.textContent = 'Save changes';
+  eventCancelButton.hidden = false;
+  eventFormMessage.hidden = true;
+  eventTitleInput.focus();
+}
+
+async function saveEvent(event) {
+  event.preventDefault();
+
+  const eventId = eventForm.dataset.eventId;
+  const startsAt = new Date(eventDateInput.value);
+  if (!eventDateInput.value || Number.isNaN(startsAt.getTime())) {
+    showEventFormMessage('error', 'Enter a valid event date and time.');
+    return;
+  }
+
+  const isEditing = Boolean(eventId);
+  const payload = {
+    title: eventTitleInput.value,
+    date: startsAt.toISOString(),
+    capacity: Number(eventCapacityInput.value),
+  };
+  eventSaveButton.disabled = true;
+  showEventFormMessage('loading', isEditing ? 'Saving event changes...' : 'Creating event...');
+
+  try {
+    const response = await fetch(
+      isEditing ? `/api/events/${encodeURIComponent(eventId)}` : '/api/events',
+      {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        cache: 'no-store',
+        credentials: 'same-origin',
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (response.status === 201 || response.status === 200) {
+      resetEventForm();
+      await loadEvents({
+        message: isEditing
+          ? 'Event updated. The event list has been refreshed.'
+          : 'Event created. The event list has been refreshed.',
+      });
+      return;
+    }
+
+    if (response.status === 400) {
+      showEventFormMessage('error', 'Enter a title, a future date, and a positive whole-number capacity.');
+    } else if (response.status === 403) {
+      showEventFormMessage('error', 'Only organizers can create or edit events.');
+    } else if (response.status === 404) {
+      showEventFormMessage('error', 'This event no longer exists. Refresh the event list and try again.');
+    } else if (response.status === 409) {
+      showEventFormMessage('error', 'Capacity cannot be lower than the number of confirmed reservations.');
+    } else {
+      showEventFormMessage('error', 'We could not save the event. Please try again.');
+    }
+  } catch {
+    showEventFormMessage('error', 'We could not reach the server. Check your connection and try again.');
+  } finally {
+    eventSaveButton.disabled = false;
+  }
 }
 
 function showReservationError(button, message) {
@@ -175,16 +297,27 @@ async function loadEvents({ message, messageState = 'success' } = {}) {
     }
 
     const payload = await response.json();
-    if (!payload || !Array.isArray(payload.events) || !payload.events.every(isValidEvent)) {
+    if (
+      !payload
+      || typeof payload.canManageEvents !== 'boolean'
+      || !Array.isArray(payload.events)
+      || !payload.events.every(isValidEvent)
+    ) {
       throw new Error('Invalid events response');
     }
+
+    canManageEvents = payload.canManageEvents;
+    organizerTools.hidden = !canManageEvents;
+    currentEvents = new Map(payload.events.map((event) => [event.id, event]));
 
     if (payload.events.length === 0) {
       showMessage('empty', 'No upcoming events just yet. Check back soon for new campus plans.');
       return;
     }
 
-    eventsList.replaceChildren(...payload.events.map(createEventCard));
+    eventsList.replaceChildren(
+      ...payload.events.map((event) => createEventCard(event, canManageEvents)),
+    );
     showMessage(
       messageState,
       message || `${payload.events.length} upcoming ${payload.events.length === 1 ? 'event' : 'events'}`,
@@ -280,9 +413,17 @@ async function changeReservation(button) {
   }
 }
 
+eventForm.addEventListener('submit', saveEvent);
+eventCancelButton.addEventListener('click', resetEventForm);
 retryButton.addEventListener('click', loadEvents);
 eventsList.addEventListener('click', (event) => {
+  const editButton = event.target.closest('button[data-edit-event-id]');
+  if (editButton && canManageEvents) {
+    editEvent(editButton.dataset.editEventId);
+    return;
+  }
   const button = event.target.closest('button[data-action]');
   if (button && !button.disabled) changeReservation(button);
 });
+eventDateInput.min = toLocalDateTime(new Date().toISOString());
 loadEvents();

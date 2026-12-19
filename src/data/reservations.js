@@ -1,4 +1,5 @@
 const { pool } = require('./db');
+const runTransaction = require('./transaction');
 
 async function listForUser(userId) {
   const result = await pool.query(
@@ -19,13 +20,7 @@ async function listForUser(userId) {
 }
 
 async function withTransaction(work) {
-  const client = await pool.connect();
-  let transactionStarted = false;
-
-  try {
-    await client.query('BEGIN');
-    transactionStarted = true;
-
+  return runTransaction(async (client) => {
     const transaction = {
       async lockEvent(eventId) {
         const result = await client.query(
@@ -88,25 +83,8 @@ async function withTransaction(work) {
       },
     };
 
-    const result = await work(transaction);
-    await client.query('COMMIT');
-    transactionStarted = false;
-    return result;
-  } catch (error) {
-    if (transactionStarted) {
-      try {
-        await client.query('ROLLBACK');
-      } catch (rollbackError) {
-        throw new AggregateError(
-          [error, rollbackError],
-          'Reservation transaction failed and could not be rolled back',
-        );
-      }
-    }
-    throw error;
-  } finally {
-    client.release();
-  }
+    return work(transaction);
+  });
 }
 
 module.exports = { listForUser, withTransaction };

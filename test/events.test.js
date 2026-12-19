@@ -9,6 +9,7 @@ test('AC-10 an upcoming event has a title, date, and available places', async (c
     id: 'event-1',
     title: 'Campus Gardening Meetup',
     starts_at: new Date('2026-12-19T18:00:00.000Z'),
+    capacity: 30,
     available_places: 23,
     reservation_id: null,
   }];
@@ -20,6 +21,7 @@ test('AC-10 an upcoming event has a title, date, and available places', async (c
     id: 'event-1',
     title: 'Campus Gardening Meetup',
     date: '2026-12-19T18:00:00.000Z',
+    capacity: 30,
     availablePlaces: 23,
     reservationId: null,
   }]);

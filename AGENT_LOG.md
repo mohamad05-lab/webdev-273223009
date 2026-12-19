@@ -54,7 +54,12 @@ Approved plan:
 4. Reuse existing authentication and ownership protections; never trust a user ID from request arguments. Add the SPEC-listed `list_events`, `my_reservations`, and `reserve_event` tools in `mcp-server/server.js`, calling the same services and retaining Lab 1 tools. Cover AC-16–AC-17 and MCP behavior in `test/reservationsAuthorization.test.js` and `test/mcpReservations.test.js`; preserve MCP conformance. Do not add a cancellation MCP tool unless separately approved and listed in SPEC.
 5. Add loading, empty, error, and success states to `public/events.html`, `public/assets/events.js`, and `public/assets/app.css`; refresh availability after successful actions. Verify the four states and update Slice 2 test traceability in `SPEC.md`.
 Cross-cutting: Keep Lab 1 and Lab 2 behavior and existing migrations intact. Before the final Exercise 3 check, ensure AC-5–AC-11 also have ID-named tests, implement/test the separate model feature (Gemini timeout, deterministic fallback, validated output, fake-client tests; no reservation data sent), meet 100% service and 80% overall coverage, and run `npm test`, MCP conformance, and `node checks/ex3.mjs`. The user will write the architecture note.
-Checkpoints: Plan approved. Review each diff; the user will make each commit. No implementation has started.
+Checkpoints:
+- Plan approved. Review each diff; the user will make each commit.
+- Corrected the phantom AC-3 example to AC-N and added AC-5/AC-6 traceability.
+- Implemented organizer event creation/editing and the capacity-reduction guard. The isolated-database suite passed with 31 tests, 0 failures, and 0 skips; `eventsService.js` coverage was 100% for lines, branches, and functions.
+- The Exercise 3 self-check passed 12/18 checks. Remaining failures: traceability for AC-7/8/9/11; model provider call, service-layer placement, timeout, and fallback; and the architecture note. The check confirms the model-feature fake-client test, MCP requirements, and existing commits/log checks pass.
+- The stage changes are uncommitted. No commits or pushes were made. The user will write the architecture note.
 Changed in review:
 - Limit the reservation API to two new endpoints.
 - Use isolated database tests and future-dated test fixtures.
