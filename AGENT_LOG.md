@@ -43,3 +43,19 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Checkpoints: AC-9 manually returned `302 Found` with `Location: /login`; InPrivate showed the outer Codespaces private-port gate. AC-10 manually displayed all three seeded events with available counts 23, 32, and 39. AC-11 manually removed the reservation-free seeded event, confirmed it disappeared, restored its original record, and confirmed all three returned. The user approved clarifying AC-9 to distinguish the outer gate from the app redirect. `npm test` passed; `node checks/ex2.mjs` passed 32/32 checks.
 - Went wrong: The browser sent `http://localhost:3000` while Express derived the HTTPS forwarded origin; `PUBLIC_BASE_URL` was unset and `.env` was not loaded. The events page was initially a placeholder, and AC-9 verification also involved a separate outer Codespaces access gate.
 - Changed by hand: Added an exact Codespaces localhost-origin fallback; built the responsive events list with loading, empty, error and success states, without reservation actions; recorded the manual results and the approved AC-9 clarification.
+## 2026-12-19 · Exercise 3 plan
+
+Goal: Event reservations and cancellations.
+Autonomy: Copilot works on one approved step at a time.
+Approved plan:
+1. Add `db/migrations/002_reservation_constraints.sql` with a partial unique index for confirmed `(event_id, user_id)` reservations. Test it in `test/reservations.integration.test.js` using an isolated PostgreSQL test database; cover AC-14. Preserve existing migrations and seed data.
+2. Add `src/data/reservations.js` and `src/services/reservationsService.js`; cover AC-12–AC-16 and AC-18–AC-19 in `test/reservationsService.test.js`. Enforce capacity atomically by locking the event row, counting confirmed reservations, then inserting. Test AC-13 with concurrent requests for the last place; test AC-19 rollback/no partial writes.
+3. Add only `POST /api/events/:eventId/reservations` and `DELETE /api/reservations/:reservationId` in `src/routes/reservationsRoutes.js`, mounted in `src/app.js`. Reuse `GET /api/events` by updating `src/routes/eventsRoutes.js`, `src/services/eventsService.js`, and `src/data/events.js` to return the signed-in student's reservation information. Test in `test/reservationsApi.test.js`: 201 success; 409 full/duplicate; 204 own cancellation; 403 other-owner cancellation; 401 unauthenticated; 404 missing event/reservation; 500 database failure.
+4. Reuse existing authentication and ownership protections; never trust a user ID from request arguments. Add the SPEC-listed `list_events`, `my_reservations`, and `reserve_event` tools in `mcp-server/server.js`, calling the same services and retaining Lab 1 tools. Cover AC-16–AC-17 and MCP behavior in `test/reservationsAuthorization.test.js` and `test/mcpReservations.test.js`; preserve MCP conformance. Do not add a cancellation MCP tool unless separately approved and listed in SPEC.
+5. Add loading, empty, error, and success states to `public/events.html`, `public/assets/events.js`, and `public/assets/app.css`; refresh availability after successful actions. Verify the four states and update Slice 2 test traceability in `SPEC.md`.
+Cross-cutting: Keep Lab 1 and Lab 2 behavior and existing migrations intact. Before the final Exercise 3 check, ensure AC-5–AC-11 also have ID-named tests, implement/test the separate model feature (Gemini timeout, deterministic fallback, validated output, fake-client tests; no reservation data sent), meet 100% service and 80% overall coverage, and run `npm test`, MCP conformance, and `node checks/ex3.mjs`. The user will write the architecture note.
+Checkpoints: Plan approved. Review each diff; the user will make each commit. No implementation has started.
+Changed in review:
+- Limit the reservation API to two new endpoints.
+- Use isolated database tests and future-dated test fixtures.
+- The user will write the architecture note.

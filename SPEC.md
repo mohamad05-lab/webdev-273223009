@@ -55,27 +55,48 @@ Club events.
      plus one place where your own code does not match this layering. -->
 
 ## Acceptance criteria
+
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
      Say who acts, what they see, and what must be true in the database. -->
-- - [AC-1] When a student reserves an available place, they see ___.
-- [AC-2] When an event is full, the student sees ___.
-- [AC-3] When a student registers twice, the website ___.
-- [AC-4] When a student cancels a reservation, ___.
-- [AC-5] When an organizer creates an event, ___.
-- [AC-6] When a regular student tries to edit an event, ___.
-- [AC-7] When a student signs in with Google using their existing verified email, ___.
-- [AC-8] When the AI feature is unavailable, ___.
+- [AC-5] When an organizer creates an event with valid details, the event is saved and appears in the events list.
+- [AC-6] When a regular student attempts to edit an event, the request returns 403 and the event remains unchanged.
+- [AC-7] When a student signs in with Google and confirms ownership of their existing verified account, no duplicate account is created.
+- [AC-8] When the AI feature is unavailable, the organizer can enter the event description manually.
+
 
 ### Slice 1: sign-in and the upcoming events list
 - [AC-9] After completing the GitHub Codespaces private-port authentication gate, a visitor without a Club Events session who opens `/events` is redirected (`302`) to `/login`.
 - [AC-10] A student who signs in successfully sees upcoming events with their titles, dates and available places.
 - [AC-11] When an event is deleted from the database, it disappears from the events page after refreshing.
+### Slice 2: Event reservations and cancellations
+- [AC-12] A successful reservation returns 201 and creates one reservation.
+- [AC-13] A full event returns 409. Concurrent reservations must never exceed capacity.
+- [AC-14] A duplicate reservation returns 409 and creates no additional reservation.
+- [AC-15] Cancelling your own reservation returns 204 and deletes the reservation.
+- [AC-16] Cancelling another student's reservation returns 403 and leaves it unchanged.
+- [AC-17] Unauthenticated reservation and cancellation requests return 401 without database changes.
+- [AC-18] A nonexistent event or reservation returns 404.
+- [AC-19] A database failure returns 500 without partial changes.
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
+| AC-5 | |
+| AC-6 | |
+| AC-7 | |
+| AC-8 | |
+| AC-9 | |
+| AC-10 | |
+| AC-11 | |
+| AC-12 | |
+| AC-13 | |
+| AC-14 | |
+| AC-15 | |
+| AC-16 | |
+| AC-17 | |
+| AC-18 | |
+| AC-19 | |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
