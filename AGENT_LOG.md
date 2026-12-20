@@ -74,3 +74,8 @@ Changed in review:
 - Official check: `node checks/ex3.mjs` passed 17/18. The only failure is the architecture note, intentionally left for the user as requested; the checker was not modified.
 - Went wrong: None.
 - Changed by hand: Added the AC-9 and AC-11 tests and updated SPEC traceability/results. No commit was created.
+
+## 2026-12-20 · Lab 3 final verification
+
+- Disclosure: The user completed the architecture note in `SPEC.md` with AI assistance, permitted by their professor. I did not write or modify the note.
+- Verification results: On a fresh disposable PostgreSQL test database with migrations 001–004 applied, `npm test` passed 45/45 with 0 skips; the official Lab 3 self-check passed 18/18; MCP conformance passed 12/12; `node checks/ex2.mjs` passed 32/32. The CI whole-source line-coverage gate passed at 86.14% (80% required). The strict service gate failed: 76.94% lines, 88.07% branches, and 76.32% functions (100% required). `node checks/ex4.mjs` passed 8/14: still required are a Dockerfile, a single coverage command, completed/evidence-backed UI checklist, `READINESS.md`, and a live URL in `course.json`. No checker or threshold was modified; no real provider calls or credentials were used; no commit was created.
