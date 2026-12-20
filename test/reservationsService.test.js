@@ -108,7 +108,7 @@ databaseTest('AC-14 duplicate reservation is refused without adding a row', asyn
     service.reserveEvent(studentIds[0], eventId),
     (error) => error.code === 'duplicate_reservation',
   );
-  assert.equal(await countConfirmedReservations(eventId), 2);
+  assert.equal(await countConfirmedReservations(eventId), 1);
 });
 
 test('AC-14 a unique-index violation is reported as a duplicate reservation', async () => {
