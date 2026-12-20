@@ -70,7 +70,8 @@ label {
   font-weight: 700;
 }
 
-input {
+input,
+textarea {
   width: 100%;
   min-height: 46px;
   padding: 10px 12px;
@@ -81,7 +82,13 @@ input {
   font: inherit;
 }
 
+textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
 input:focus-visible,
+textarea:focus-visible,
 button:focus-visible {
   outline: 3px solid #e0a044;
   outline-offset: 2px;
@@ -237,6 +244,38 @@ button:hover {
   min-height: 44px;
 }
 
+.event-form-description {
+  display: grid;
+  gap: 7px;
+}
+
+.event-form-description label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.suggestion-button {
+  min-height: 40px;
+  justify-self: start;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid #1c5b48;
+  background: #fff;
+  color: #1c5b48;
+  font-size: 13px;
+}
+
+.suggestion-button:hover {
+  background: #f0f4ef;
+}
+
+.suggestion-button:disabled {
+  border-color: #9eaaa0;
+  color: #64746c;
+  cursor: wait;
+}
+
 .event-form-message {
   margin: 0;
   color: #28664f;
@@ -250,6 +289,18 @@ button:hover {
 
 .event-form-message[data-state="loading"] {
   color: #64746c;
+}
+
+.event-form-message[data-state="warning"] {
+  color: #8a5a16;
+}
+
+.event-description {
+  margin: 7px 0 0;
+  color: #566a63;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .event-form-actions {

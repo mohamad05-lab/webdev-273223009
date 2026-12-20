@@ -1,0 +1,87 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { createEventDescriptionService } = require('../src/services/eventDescriptionService');
+
+const requestInput = {
+  title: 'Campus Board Game Night',
+  keywords: 'board games, pizza, social',
+};
+const validSuggestion = 'Join us for Campus Board Game Night, with friendly matches, pizza, and time to meet new people.';
+
+test('AC-8 a fake Gemini client returns an editable validated suggestion', async () => {
+  let receivedInput;
+  const service = createEventDescriptionService({
+    isConfigured: () => true,
+    suggestDescription: async (input) => {
+      receivedInput = input;
+      return validSuggestion;
+    },
+  });
+
+  const result = await service.suggestDescription(requestInput);
+
+  assert.deepEqual(receivedInput, requestInput);
+  assert.deepEqual(result, { suggestion: validSuggestion, fallback: false });
+});
+
+test('AC-8 an invalid fake Gemini response falls back to manual entry', async () => {
+  const service = createEventDescriptionService({
+    isConfigured: () => true,
+    suggestDescription: async () => 'Join your friends for a delightful gathering and a great time together.',
+  });
+
+  assert.deepEqual(await service.suggestDescription(requestInput), {
+    suggestion: null,
+    fallback: true,
+    reason: 'invalid_response',
+  });
+});
+
+test('AC-8 missing Gemini configuration returns a deterministic manual-entry fallback', async () => {
+  let called = false;
+  const service = createEventDescriptionService({
+    isConfigured: () => false,
+    suggestDescription: async () => {
+      called = true;
+      return validSuggestion;
+    },
+  });
+  const expected = { suggestion: null, fallback: true, reason: 'not_configured' };
+
+  assert.deepEqual(await service.suggestDescription(requestInput), expected);
+  assert.deepEqual(await service.suggestDescription(requestInput), expected);
+  assert.equal(called, false);
+});
+
+test('AC-8 a fake Gemini provider failure returns the manual-entry fallback', async () => {
+  const service = createEventDescriptionService({
+    isConfigured: () => true,
+    suggestDescription: async () => {
+      throw new Error('simulated provider failure');
+    },
+  });
+
+  assert.deepEqual(await service.suggestDescription(requestInput), {
+    suggestion: null,
+    fallback: true,
+    reason: 'provider_failure',
+  });
+});
+
+test('AC-8 a slow fake Gemini provider is aborted after the request timeout', async () => {
+  let signal;
+  const service = createEventDescriptionService({
+    isConfigured: () => true,
+    suggestDescription: async (_input, options) => {
+      signal = options.signal;
+      return new Promise(() => {});
+    },
+  }, { timeoutMs: 5 });
+
+  assert.deepEqual(await service.suggestDescription(requestInput), {
+    suggestion: null,
+    fallback: true,
+    reason: 'timeout',
+  });
+  assert.equal(signal.aborted, true);
+});

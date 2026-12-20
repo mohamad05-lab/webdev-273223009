@@ -85,7 +85,7 @@ Club events.
 | AC-5 | `test/eventsManagementApi.test.js`: “AC-5 an organizer creates an event that appears in the events list” |
 | AC-6 | `test/eventsManagementApi.test.js`: “AC-6 a regular student cannot edit an event” |
 | AC-7 | `test/googleAuth.test.js`: “AC-7 a student confirms ownership to link Google without creating a duplicate account” |
-| AC-8 | |
+| AC-8 | `test/eventDescription.test.js`: “AC-8 an invalid fake Gemini response falls back to manual entry”; `test/eventsManagementApi.test.js`: “AC-8 an organizer can save a manual event description” |
 | AC-9 | |
 | AC-10 | `test/reservationsApi.test.js`: “AC-10 events include the signed-in student reservation information” |
 | AC-11 | |
@@ -105,3 +105,4 @@ Club events.
 - AC-11 passed manually: `Board Games Social`, which had no reservations, disappeared after deletion and refresh. The original record was restored, and all three events appeared again.
 - No Slice 1 behavior was missed or reinterpreted. The approved AC-9 clarification separates the GitHub Codespaces private-port gate from the Club Events session redirect. AC-9 and AC-11 have manual verification only. The AC-10 automated test covers the service's event data mapping; browser rendering was verified manually.
 - AC-7 is covered by the isolated-database Google-linking integration test. The test uses a fake Google client and confirms an existing account's password before linking a verified matching email; it does not create Google-only accounts.
+- AC-8 uses fake Gemini clients to verify validated suggestions, invalid responses, missing configuration, provider failures, and timeouts. Manual descriptions remain available and are saved through the organizer event API.

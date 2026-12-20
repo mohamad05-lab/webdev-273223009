@@ -13,6 +13,7 @@ const router = express.Router();
 const EVENTS_PAGE = path.join(__dirname, '../../public/events.html');
 const EVENT_ERROR_STATUS = {
   invalid_event_data: 400,
+  invalid_suggestion_input: 400,
   event_not_found: 404,
   capacity_below_reservations: 409,
 };
@@ -40,6 +41,22 @@ router.get(
       res.json({ events, canManageEvents: req.user.role === 'organizer' });
     } catch (error) {
       next(error);
+    }
+  },
+);
+
+router.post(
+  '/api/events/description-suggestion',
+  loadSessionUser,
+  requireApiAuthentication,
+  requireOrganizer,
+  requireSameOrigin,
+  async (req, res, next) => {
+    try {
+      const result = await eventsService.suggestDescription(req.body);
+      return res.status(200).json(result);
+    } catch (error) {
+      return handleEventError(error, res, next);
     }
   },
 );

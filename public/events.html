@@ -34,7 +34,7 @@
           <div class="event-form-fields">
             <label class="event-form-field" for="event-title">
               Event title
-              <input id="event-title" name="title" type="text" required>
+              <input id="event-title" name="title" type="text" maxlength="120" required>
             </label>
             <label class="event-form-field" for="event-date">
               Date and time
@@ -44,6 +44,15 @@
               Capacity
               <input id="event-capacity" name="capacity" type="number" min="1" step="1" required>
             </label>
+            <label class="event-form-field" for="event-keywords">
+              Keywords for a description suggestion
+              <input id="event-keywords" name="keywords" type="text" maxlength="300">
+            </label>
+          </div>
+          <div class="event-form-description">
+            <label for="event-description">Event description</label>
+            <textarea id="event-description" name="description" rows="4" maxlength="1000" required></textarea>
+            <button id="suggest-description" class="suggestion-button" type="button">Suggest with Gemini</button>
           </div>
           <p id="event-form-message" class="event-form-message" role="status" aria-live="polite" hidden></p>
           <div class="event-form-actions">

@@ -117,6 +117,33 @@ databaseTest('AC-5 an organizer creates an event that appears in the events list
   assert.equal(listed.title, title);
 });
 
+databaseTest('AC-8 an organizer can save a manual event description', async (context) => {
+  const { eventTitles, organizerId, tokens } = await createFixture(context);
+  const title = `Exercise 3 manual description ${randomUUID()}`;
+  const description = 'Bring a favorite board game and meet other students over pizza.';
+  eventTitles.push(title);
+
+  const response = await request('/api/events', {
+    method: 'POST',
+    token: tokens.get(organizerId),
+    body: {
+      title,
+      date: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+      capacity: 4,
+      description,
+    },
+  });
+  const payload = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(payload.event.description, description);
+  const stored = await pool.query(
+    'SELECT description FROM events WHERE title = $1',
+    [title],
+  );
+  assert.equal(stored.rows[0].description, description);
+});
+
 databaseTest('AC-6 a regular student cannot edit an event', async (context) => {
   const { eventTitles, studentIds, tokens } = await createFixture(context);
   const original = {

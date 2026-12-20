@@ -5,6 +5,7 @@ async function listUpcomingEvents(userId) {
   const result = await pool.query(
     `SELECT events.id,
             events.title,
+            events.description,
             events.starts_at,
             events.capacity,
             my_reservation.id AS reservation_id,
@@ -32,17 +33,17 @@ async function listUpcomingEvents(userId) {
   return result.rows;
 }
 
-async function createEvent({ title, startsAt, capacity }) {
+async function createEvent({ title, startsAt, capacity, description }) {
   const result = await pool.query(
-    `INSERT INTO events (title, starts_at, capacity)
-     VALUES ($1, $2, $3)
-     RETURNING id, title, starts_at, capacity`,
-    [title, startsAt, capacity],
+    `INSERT INTO events (title, description, starts_at, capacity)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id, title, description, starts_at, capacity`,
+    [title, description, startsAt, capacity],
   );
   return result.rows[0];
 }
 
-async function updateEvent(eventId, { title, startsAt, capacity }) {
+async function updateEvent(eventId, { title, startsAt, capacity, description }) {
   return withTransaction(async (client) => {
     const existing = await client.query(
       'SELECT id FROM events WHERE id = $1 FOR UPDATE',
@@ -60,10 +61,10 @@ async function updateEvent(eventId, { title, startsAt, capacity }) {
 
     const result = await client.query(
       `UPDATE events
-       SET title = $2, starts_at = $3, capacity = $4
+       SET title = $2, description = $3, starts_at = $4, capacity = $5
        WHERE id = $1
-       RETURNING id, title, starts_at, capacity`,
-      [eventId, title, startsAt, capacity],
+       RETURNING id, title, description, starts_at, capacity`,
+      [eventId, title, description, startsAt, capacity],
     );
     return { kind: 'updated', event: result.rows[0] };
   });

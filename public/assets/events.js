@@ -8,11 +8,15 @@ const eventEditorTitle = document.querySelector('#event-editor-title');
 const eventTitleInput = document.querySelector('#event-title');
 const eventDateInput = document.querySelector('#event-date');
 const eventCapacityInput = document.querySelector('#event-capacity');
+const eventKeywordsInput = document.querySelector('#event-keywords');
+const eventDescriptionInput = document.querySelector('#event-description');
+const eventSuggestButton = document.querySelector('#suggest-description');
 const eventFormMessage = document.querySelector('#event-form-message');
 const eventSaveButton = document.querySelector('#event-save');
 const eventCancelButton = document.querySelector('#event-cancel-edit');
 let canManageEvents = false;
 let currentEvents = new Map();
+let suggestionInProgress = false;
 
 function showLoading() {
   eventsState.hidden = false;
@@ -93,11 +97,19 @@ function createEventCard(event, isOrganizer) {
   const title = document.createElement('h3');
   title.className = 'event-title';
   title.textContent = event.title;
+  if (event.description) {
+    const description = document.createElement('p');
+    description.className = 'event-description';
+    description.textContent = event.description;
+    details.append(title, description);
+  } else {
+    details.append(title);
+  }
   const time = document.createElement('time');
   time.className = 'event-time';
   time.dateTime = event.date;
   time.textContent = dateParts.full;
-  details.append(title, time);
+  details.append(time);
 
   const availability = document.createElement('div');
   availability.className = 'event-availability';
@@ -158,6 +170,7 @@ function isValidEvent(event) {
     && typeof event.id === 'string'
     && typeof event.title === 'string'
     && event.title.trim().length > 0
+    && (event.description === undefined || typeof event.description === 'string')
     && typeof event.date === 'string'
     && Number.isInteger(event.capacity)
     && event.capacity > 0
@@ -205,6 +218,8 @@ function editEvent(eventId) {
   eventTitleInput.value = event.title;
   eventDateInput.value = toLocalDateTime(event.date);
   eventCapacityInput.value = String(event.capacity);
+  eventKeywordsInput.value = '';
+  eventDescriptionInput.value = event.description ?? '';
   eventSaveButton.textContent = 'Save changes';
   eventCancelButton.hidden = false;
   eventFormMessage.hidden = true;
@@ -213,6 +228,7 @@ function editEvent(eventId) {
 
 async function saveEvent(event) {
   event.preventDefault();
+  if (suggestionInProgress) return;
 
   const eventId = eventForm.dataset.eventId;
   const startsAt = new Date(eventDateInput.value);
@@ -226,6 +242,7 @@ async function saveEvent(event) {
     title: eventTitleInput.value,
     date: startsAt.toISOString(),
     capacity: Number(eventCapacityInput.value),
+    description: eventDescriptionInput.value,
   };
   eventSaveButton.disabled = true;
   showEventFormMessage('loading', isEditing ? 'Saving event changes...' : 'Creating event...');
@@ -270,6 +287,74 @@ async function saveEvent(event) {
     showEventFormMessage('error', 'We could not reach the server. Check your connection and try again.');
   } finally {
     eventSaveButton.disabled = false;
+  }
+}
+
+async function suggestEventDescription() {
+  const title = eventTitleInput.value.trim();
+  const keywords = eventKeywordsInput.value.trim();
+  if (!title || !keywords) {
+    showEventFormMessage('error', 'Enter an event title and keywords before requesting a suggestion.');
+    return;
+  }
+
+  suggestionInProgress = true;
+  eventSuggestButton.disabled = true;
+  eventSaveButton.disabled = true;
+  eventTitleInput.disabled = true;
+  eventKeywordsInput.disabled = true;
+  showEventFormMessage('loading', 'Generating a description suggestion...');
+
+  try {
+    const response = await fetch('/api/events/description-suggestion', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      cache: 'no-store',
+      credentials: 'same-origin',
+      body: JSON.stringify({ title, keywords }),
+    });
+    if (!response.ok) {
+      showEventFormMessage(
+        'warning',
+        'A suggestion could not be generated. You can still write the description manually.',
+      );
+      return;
+    }
+
+    const payload = await response.json();
+    if (payload?.fallback === true && payload.suggestion === null) {
+      showEventFormMessage(
+        'warning',
+        'A suggestion is unavailable. You can still write the description manually.',
+      );
+      return;
+    }
+    if (
+      !payload ||
+      payload.fallback !== false ||
+      typeof payload.suggestion !== 'string' ||
+      payload.suggestion.trim().length < 20 ||
+      payload.suggestion.length > 1000
+    ) {
+      throw new Error('Invalid description suggestion response');
+    }
+
+    eventDescriptionInput.value = payload.suggestion;
+    showEventFormMessage('success', 'Suggestion added. Review and edit it before saving.');
+  } catch {
+    showEventFormMessage(
+      'warning',
+      'A suggestion could not be generated. You can still write the description manually.',
+    );
+  } finally {
+    suggestionInProgress = false;
+    eventSuggestButton.disabled = false;
+    eventSaveButton.disabled = false;
+    eventTitleInput.disabled = false;
+    eventKeywordsInput.disabled = false;
   }
 }
 
@@ -414,6 +499,7 @@ async function changeReservation(button) {
 }
 
 eventForm.addEventListener('submit', saveEvent);
+eventSuggestButton.addEventListener('click', suggestEventDescription);
 eventCancelButton.addEventListener('click', resetEventForm);
 retryButton.addEventListener('click', loadEvents);
 eventsList.addEventListener('click', (event) => {

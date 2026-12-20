@@ -1,4 +1,7 @@
 const eventsData = require('../data/events');
+const eventDescriptionService = require('./eventDescriptionService').createEventDescriptionService();
+
+const MAX_DESCRIPTION_LENGTH = 1000;
 
 class EventError extends Error {
   constructor(code, message) {
@@ -15,6 +18,7 @@ function normalizeEvent(input) {
 
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   const startsAt = typeof input.date === 'string' ? new Date(input.date) : null;
+  const description = typeof input.description === 'string' ? input.description.trim() : '';
   if (
     !title
     || !startsAt
@@ -22,11 +26,14 @@ function normalizeEvent(input) {
     || startsAt.getTime() <= Date.now()
     || !Number.isInteger(input.capacity)
     || input.capacity < 1
+    || (input.description !== undefined && typeof input.description !== 'string')
+    || description.length > MAX_DESCRIPTION_LENGTH
+    || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(description)
   ) {
     throw new EventError('invalid_event_data', 'Event details are invalid');
   }
 
-  return { title, startsAt, capacity: input.capacity };
+  return { title, startsAt, capacity: input.capacity, description };
 }
 
 function toApiEvent(event) {
@@ -35,6 +42,7 @@ function toApiEvent(event) {
     title: event.title,
     date: event.starts_at.toISOString(),
     capacity: event.capacity,
+    ...(event.description ? { description: event.description } : {}),
   };
 }
 
@@ -45,6 +53,7 @@ async function listUpcomingEvents(userId) {
     title: event.title,
     date: event.starts_at.toISOString(),
     capacity: event.capacity,
+    ...(event.description ? { description: event.description } : {}),
     availablePlaces: event.available_places,
     reservationId: event.reservation_id ?? null,
   }));
@@ -53,6 +62,10 @@ async function listUpcomingEvents(userId) {
 async function createEvent(input) {
   const event = await eventsData.createEvent(normalizeEvent(input));
   return toApiEvent(event);
+}
+
+async function suggestDescription(input) {
+  return eventDescriptionService.suggestDescription(input);
 }
 
 async function updateEvent(eventId, input) {
@@ -70,4 +83,10 @@ async function updateEvent(eventId, input) {
   return toApiEvent(result.event);
 }
 
-module.exports = { EventError, createEvent, listUpcomingEvents, updateEvent };
+module.exports = {
+  EventError,
+  createEvent,
+  listUpcomingEvents,
+  suggestDescription,
+  updateEvent,
+};
