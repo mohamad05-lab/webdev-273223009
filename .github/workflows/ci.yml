@@ -39,6 +39,7 @@ jobs:
         if: hashFiles('package.json') != ''
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npx playwright install --with-deps chromium
           node scripts/migrate-test-db.js
           npm test
 
@@ -113,6 +114,7 @@ jobs:
         if: hashFiles('package.json') != ''
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npx playwright install --with-deps chromium
           node scripts/migrate-test-db.js
           npm run coverage
 

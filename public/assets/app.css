@@ -485,6 +485,10 @@ button:hover {
   list-style: none;
 }
 
+.event-list[hidden] {
+  display: none;
+}
+
 .event-card {
   display: grid;
   min-height: 118px;
