@@ -53,6 +53,21 @@ Club events.
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
      plus one place where your own code does not match this layering. -->
+### Reservation request flow
+
+When a student clicks "Reserve place", `public/assets/events.js` sends a POST request to `/api/events/:eventId/reservations`.
+
+The route in `src/routes/reservationsRoutes.js` checks authentication and calls `src/services/reservationsService.js`. The service checks whether the event exists, whether places are available and whether the student already has a reservation.
+
+The data layer in `src/data/reservations.js` executes SQL queries in PostgreSQL. The transaction is managed by `src/data/transaction.js`, which commits successful changes or rolls them back when an error occurs. A unique database index prevents duplicate confirmed reservations.
+
+If the reservation is successful, the server returns HTTP 201. Duplicate reservations or full events return HTTP 409. The frontend calls `loadEvents()` to refresh the event list, update the available places and display a confirmation message.
+
+### Architectural mismatch
+
+The reservation service currently handles PostgreSQL-specific error code `23505` and knows the database index name. Ideally, database-specific error handling should be placed in the data layer so that the service focuses only on business rules.
+
+I would keep the current implementation for now because it correctly prevents duplicate reservations and is covered by automated tests. In a future improvement, I would move database-specific error translation into the data layer.
 
 ## Acceptance criteria
 
