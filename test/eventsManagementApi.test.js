@@ -91,6 +91,13 @@ async function request(path, { method = 'GET', token, body, rawBody, origin = ba
   });
 }
 
+databaseTest('AC-9 an unauthenticated visitor is redirected from events to login', async () => {
+  const response = await fetch(`${baseUrl}/events`, { redirect: 'manual' });
+
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), '/login');
+});
+
 databaseTest('AC-5 an organizer creates an event that appears in the events list', async (context) => {
   const { eventTitles, organizerId, tokens } = await createFixture(context);
   const title = `Exercise 3 organizer event ${randomUUID()}`;
@@ -142,6 +149,36 @@ databaseTest('AC-8 an organizer can save a manual event description', async (con
     [title],
   );
   assert.equal(stored.rows[0].description, description);
+});
+
+databaseTest('AC-11 a deleted event disappears from the refreshed events list', async (context) => {
+  const { eventTitles, organizerId, tokens } = await createFixture(context);
+  const title = `Exercise 3 deleted event ${randomUUID()}`;
+  eventTitles.push(title);
+  const inserted = await pool.query(
+    `INSERT INTO events (title, starts_at, capacity)
+     VALUES ($1, now() + interval '48 hours', 5)
+     RETURNING id`,
+    [title],
+  );
+  const eventId = inserted.rows[0].id;
+
+  const beforeDeletion = await request('/api/events', {
+    token: tokens.get(organizerId),
+  });
+  const beforePayload = await beforeDeletion.json();
+  assert.equal(beforeDeletion.status, 200);
+  assert.ok(beforePayload.events.some((event) => event.id === eventId));
+
+  await pool.query('DELETE FROM events WHERE id = $1', [eventId]);
+
+  const afterRefresh = await request('/api/events', {
+    token: tokens.get(organizerId),
+  });
+  const afterPayload = await afterRefresh.json();
+  assert.equal(afterRefresh.status, 200);
+  assert.equal(afterPayload.events.some((event) => event.id === eventId), false);
+  assert.equal(afterPayload.events.some((event) => event.title === title), false);
 });
 
 databaseTest('AC-6 a regular student cannot edit an event', async (context) => {

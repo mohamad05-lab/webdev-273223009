@@ -86,9 +86,9 @@ Club events.
 | AC-6 | `test/eventsManagementApi.test.js`: “AC-6 a regular student cannot edit an event” |
 | AC-7 | `test/googleAuth.test.js`: “AC-7 a student confirms ownership to link Google without creating a duplicate account” |
 | AC-8 | `test/eventDescription.test.js`: “AC-8 an invalid fake Gemini response falls back to manual entry”; `test/eventsManagementApi.test.js`: “AC-8 an organizer can save a manual event description” |
-| AC-9 | |
+| AC-9 | `test/eventsManagementApi.test.js`: “AC-9 an unauthenticated visitor is redirected from events to login” |
 | AC-10 | `test/reservationsApi.test.js`: “AC-10 events include the signed-in student reservation information” |
-| AC-11 | |
+| AC-11 | `test/eventsManagementApi.test.js`: “AC-11 a deleted event disappears from the refreshed events list” |
 | AC-12 | `test/reservationsApi.test.js`: “AC-12 reservation endpoint returns 201 and creates the reservation” |
 | AC-13 | `test/reservationsApi.test.js`: “AC-13 full event reservation returns 409 and does not add a row”; `test/reservationsService.test.js`: “AC-13 concurrent reservations cannot exceed event capacity” |
 | AC-14 | `test/reservations.integration.test.js`: “AC-14 a student cannot have duplicate confirmed reservations for an event”; `test/reservationsApi.test.js`: “AC-14 duplicate reservation endpoint returns 409 without a second row” |
@@ -103,6 +103,7 @@ Club events.
 - AC-9 passed manually: an unauthenticated request to `/events` returned `302 Found` with `Location: /login`. InPrivate browsing first showed GitHub Codespaces' private-port authentication gate; this is an outer deployment gate, separate from the Club Events redirect.
 - AC-10 passed manually: the signed-in website displayed all three seeded events with the correct titles, dates, and available-place counts of 23, 32, and 39.
 - AC-11 passed manually: `Board Games Social`, which had no reservations, disappeared after deletion and refresh. The original record was restored, and all three events appeared again.
-- No Slice 1 behavior was missed or reinterpreted. The approved AC-9 clarification separates the GitHub Codespaces private-port gate from the Club Events session redirect. AC-9 and AC-11 have manual verification only. The AC-10 automated test covers the service's event data mapping; browser rendering was verified manually.
+- No Slice 1 behavior was missed or reinterpreted. The approved AC-9 clarification separates the GitHub Codespaces private-port gate from the Club Events session redirect. AC-9 and AC-11 were manually verified earlier and now also have automated integration tests. The AC-10 automated test covers the service's event data mapping; browser rendering was verified manually.
 - AC-7 is covered by the isolated-database Google-linking integration test. The test uses a fake Google client and confirms an existing account's password before linking a verified matching email; it does not create Google-only accounts.
 - AC-8 uses fake Gemini clients to verify validated suggestions, invalid responses, missing configuration, provider failures, and timeouts. Manual descriptions remain available and are saved through the organizer event API.
+- AC-9's isolated-database API test verifies an unauthenticated `/events` request returns `302` with `Location: /login`. AC-11's test inserts an event, confirms it appears in the list, deletes it directly from the isolated test database, then confirms a refreshed list omits it.

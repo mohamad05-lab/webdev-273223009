@@ -64,3 +64,13 @@ Changed in review:
 - Limit the reservation API to two new endpoints.
 - Use isolated database tests and future-dated test fixtures.
 - The user will write the architecture note.
+
+## 2026-12-20 · Lab 3 AC-9/AC-11 test closure
+
+- Goal: Add automated coverage for the unauthenticated `/events` redirect and event removal after a database delete; verify all acceptance criteria and run the Lab 3 checker.
+- Delegated: None.
+- Checkpoints: AC-9 verifies `302` and `/login`; AC-11 verifies an event appears, is deleted from the isolated database, then is absent from the refreshed event list. A check of all 15 criteria (AC-5–AC-19) found a matching test title for each.
+- Test results: `npm test` passed 45/45 with 0 skips against a disposable PostgreSQL test database.
+- Official check: `node checks/ex3.mjs` passed 17/18. The only failure is the architecture note, intentionally left for the user as requested; the checker was not modified.
+- Went wrong: None.
+- Changed by hand: Added the AC-9 and AC-11 tests and updated SPEC traceability/results. No commit was created.
