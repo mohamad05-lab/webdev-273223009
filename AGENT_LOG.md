@@ -95,3 +95,38 @@ Changed in review:
 - Verification: `node --test test/server.test.js` passed 4/4. `npm test` passed 32 tests with 0 failures; 38 database-backed tests were skipped because `TEST_DATABASE_URL` was not set. `git diff --check` passed.
 - Went wrong: None.
 - Changed by hand: No real `.env` was read or changed; no secrets were requested or logged. No commit was created.
+
+## 2026-12-20 · Exercise 4 Neon event verification
+
+- Verified evidence (user-reported): Neon database setup was verified; the user signed in as an organizer, created “Lab Test Event” with capacity 30, and confirmed the event record in Neon. No credentials or account details were recorded.
+- Changed by hand: None.
+
+## 2026-12-20 · Exercise 4 Step 4 health and error handling
+
+- Goal: Add a public database health check, preserve safe 404/500 responses, and test behavior without connecting to Neon.
+- Changed: Added a data-layer database check, health service and `GET /health` route returning only generic 200/503 responses. Preserved page/API 404s, made missing static assets return 404, and extracted the existing stack-safe error responses into middleware.
+- Verification: Focused health/startup tests passed 10/10. `npm test` passed 38 tests with 0 failures; 38 database-backed tests were skipped because `TEST_DATABASE_URL` was unset. No automated test connected to Neon. Coverage thresholds were unchanged.
+- Went wrong: None.
+- Changed by hand: No credentials were read or exposed. No commit was created.
+
+## 2026-12-20 · Exercise 4 manual HTTP verification
+
+- Verified evidence (user-reported): Manual HTTP checks returned 200 from `/health`, 404 for an unknown page, and 400 for invalid JSON without a stack trace.
+- Changed by hand: None.
+
+## 2026-12-20 · Exercise 4 Step 5 container and startup health
+
+- Goal: Package the app in a production Node 22 Alpine image and keep health checks available when PostgreSQL is unavailable.
+- Changed: Added a Dockerfile that installs production dependencies, copies only runtime application files, runs as the `node` user, exposes port 3000, and starts with `npm start`. Added a `.dockerignore` for environment files, dependencies, tests, and development/course files. Removed the startup database preflight so the server can listen and report health as 503 when its database is unavailable.
+- Verification: Focused health/startup tests passed 10/10. `npm test` passed 38 tests with 0 failures; 38 database-backed tests were skipped because `TEST_DATABASE_URL` was unset. The health service remains covered at 100% lines, branches, and functions; thresholds were not changed. The Docker image built successfully with `npm ci --omit=dev`. No automated tests connected to Neon. A container runtime smoke test was not run.
+- Went wrong: The container smoke-test invocation was denied, so runtime behavior inside the built image was not verified.
+- Changed by hand: No `.env` was read, no credentials were exposed, and no commit was created.
+
+## 2026-12-20 · Exercise 4 Step 6 coverage and container evidence
+
+- Goal: Add one coverage command enforcing the service and overall thresholds, use it in CI, and require a Docker image build.
+- Changed: Added `npm run coverage` with 100% service line, branch, and function coverage plus at least 80% overall line coverage. GitHub CI now invokes that command directly after migrating its isolated PostgreSQL test database; the Docker build is a required CI step. Documented the coverage command in `AGENTS.md`.
+- Verification: On a fresh disposable loopback-only PostgreSQL 17 test database, migrations applied and both coverage runs passed 76/76 tests with 0 skips. Service coverage was 100% for lines, branches, and functions; overall line coverage was 95.19%. `docker build -t ci-check .` succeeded. The disposable database container was removed. No automated test connected to Neon.
+- Verified evidence (user-reported): The user ran the Docker image and observed HTTP 200 with `{"status":"ok","db":"ok"}`. The user also confirmed the website still showed “Lab Test Event” with 30 available places.
+- Went wrong: None.
+- Changed by hand: No `.env` was read, no credentials were exposed, and no commit was created.

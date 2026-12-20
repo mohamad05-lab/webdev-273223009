@@ -62,9 +62,8 @@ jobs:
 
       # From Exercise 4 on. An image that does not build is the most common reason a
       # deploy fails, and finding it here takes a minute instead of waiting for the
-      # host to build it remotely and reading its log. Skipped until you write one.
+      # host to build it remotely and reading its log.
       - name: Docker image builds
-        if: hashFiles('Dockerfile') != ''
         run: docker build -t ci-check .
 
   # A separate job so its log is readable on its own, and so a coverage failure is
@@ -115,17 +114,7 @@ jobs:
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
           node scripts/migrate-test-db.js
-          # Your own script wins, if you have one: a project on Vitest or Jest is not wrong.
-          if node -e "process.exit(require('./package.json').scripts?.coverage ? 0 : 1)"; then
-            npm run coverage
-          else
-            node --test --experimental-test-coverage \
-              --test-coverage-include='src/services/**' --test-coverage-exclude='test/**' \
-              --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100
-            node --test --experimental-test-coverage \
-              --test-coverage-include='src/**' --test-coverage-exclude='test/**' \
-              --test-coverage-lines=80
-          fi
+          npm run coverage
 
       - name: Set up Python
         if: hashFiles('requirements.txt', 'pyproject.toml') != ''

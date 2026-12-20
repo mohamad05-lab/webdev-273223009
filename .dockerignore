@@ -1,0 +1,27 @@
+# Secrets and local environment files
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Dependencies, repository metadata, and test/build output
+node_modules
+**/node_modules
+.git
+**/.git
+test
+checks
+coverage
+
+# Development and course-only files
+.devcontainer
+.vscode
+.gemini
+.github
+db
+scripts
+mcp-server
+docs
+*.md
+.gitignore
+npm-debug.log*

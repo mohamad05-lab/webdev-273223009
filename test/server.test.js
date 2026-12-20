@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
+const net = require('node:net');
 const test = require('node:test');
 const { startServer, validateEnvironment } = require('../src/server');
+const appModule = require('../src/app');
 
 test('startup validation requires a production database URL and preserves local defaults', () => {
   assert.throws(
@@ -31,16 +33,13 @@ test('startup validation rejects invalid ports and public base URLs', () => {
   );
 });
 
-test('server checks the database before listening and uses the validated port', async (context) => {
+test('server listens on the validated port without a database preflight', async (context) => {
   const calls = [];
   const server = { listening: true };
   context.mock.method(console, 'log', () => {});
 
   const result = await startServer({
     env: { PORT: '4321' },
-    database: {
-      query: async (sql) => calls.push(['query', sql]),
-    },
     serverApp: {
       listen: (port, host, onListening) => {
         calls.push(['listen', port, host]);
@@ -52,24 +51,52 @@ test('server checks the database before listening and uses the validated port', 
 
   assert.equal(result, server);
   assert.deepEqual(calls, [
-    ['query', 'SELECT 1'],
     ['listen', 4321, '0.0.0.0'],
   ]);
 });
 
-test('database startup failures are clear and do not expose connection details', async () => {
-  let listening = false;
-  await assert.rejects(
-    startServer({
-      env: { DATABASE_URL: 'postgresql://test-only-placeholder' },
-      database: { query: async () => { throw new Error('private connection detail'); } },
-      serverApp: { listen: () => { listening = true; } },
-    }),
-    (error) => {
-      assert.match(error.message, /Unable to connect to the application database/);
-      assert.doesNotMatch(error.message, /private connection detail/);
-      return true;
+async function findAvailablePort() {
+  const probe = net.createServer();
+  await new Promise((resolve, reject) => {
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', resolve);
+  });
+  const { port } = probe.address();
+  await new Promise((resolve, reject) => {
+    probe.close((error) => (error ? reject(error) : resolve()));
+  });
+  return port;
+}
+
+test('server starts and reports 503 health while the database is unavailable', async (context) => {
+  const port = await findAvailablePort();
+  const serverApp = appModule.createApp({
+    health: {
+      checkDatabase: async () => {
+        throw new Error('private database connection detail');
+      },
     },
-  );
-  assert.equal(listening, false);
+  });
+  context.mock.method(console, 'log', () => {});
+
+  const server = await startServer({
+    env: {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://db.example.test/club_events',
+      PORT: String(port),
+    },
+    serverApp,
+  });
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/health`);
+    const body = await response.text();
+    assert.equal(response.status, 503);
+    assert.deepEqual(JSON.parse(body), { status: 'error', db: 'down' });
+    assert.doesNotMatch(body, /private database connection detail|Error:|at /);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
 });

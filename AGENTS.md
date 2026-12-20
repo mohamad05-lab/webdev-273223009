@@ -11,6 +11,7 @@ Club Events is a web application where university students browse events and res
 - Install: `npm install`
 - Run: `npm start`
 - Test: `npm test`
+- Coverage: `npm run coverage` (100% service lines, branches and functions; at least 80% overall lines)
 - MCP server: `npm run --silent mcp`
 
 ## Conventions

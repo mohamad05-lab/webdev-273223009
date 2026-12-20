@@ -1,5 +1,4 @@
 const app = require('./app');
-const { pool } = require('./data/db');
 
 function validateEnvironment(env = process.env) {
   if (env.NODE_ENV === 'production' && !env.DATABASE_URL?.trim()) {
@@ -34,18 +33,9 @@ function validateEnvironment(env = process.env) {
 
 async function startServer({
   env = process.env,
-  database = pool,
   serverApp = app,
 } = {}) {
   const port = validateEnvironment(env);
-  try {
-    await database.query('SELECT 1');
-  } catch {
-    throw new Error(
-      'Unable to connect to the application database. Check DATABASE_URL and confirm PostgreSQL is reachable.',
-    );
-  }
-
   return serverApp.listen(port, '0.0.0.0', () => {
     console.log(`Club Events listening on port ${port}`);
   });
