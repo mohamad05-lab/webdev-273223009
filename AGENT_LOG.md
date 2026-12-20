@@ -87,3 +87,11 @@ Changed in review:
 - Verification: On a disposable PostgreSQL test database with migrations 001–004 applied, `npm test` passed 66/66 with 0 skips. The strict service gate passed 100% lines, branches, and functions; the whole-source gate passed at 95.14% lines (80% required). MCP conformance passed 12/12 and `node checks/ex3.mjs` passed 18/18.
 - Went wrong: The first strict coverage run exposed untested branches in auth input handling and event description mapping; focused tests were added and the gate then passed.
 - Changed by hand: No production behavior, migrations, official checkers, acceptance criteria, or thresholds were changed. No commit was created.
+
+## 2026-12-20 · Exercise 4 startup configuration
+
+- Goal: Validate startup configuration, support optional local `.env` loading with Node.js 22, and make the configuration example match actual behavior.
+- Changed: Added production `DATABASE_URL` validation, `PORT` and `PUBLIC_BASE_URL` checks, and a clear database-connectivity error that does not expose connection details. Kept the local database fallback, optional Google OAuth, Gemini manual-entry fallback, MCP authentication behavior, and existing coverage thresholds. Updated `npm start` to use Node's `--env-file-if-exists` option, removed unused `SESSION_SECRET` and `MODEL_NAME` entries from `.env.example`, and added startup tests.
+- Verification: `node --test test/server.test.js` passed 4/4. `npm test` passed 32 tests with 0 failures; 38 database-backed tests were skipped because `TEST_DATABASE_URL` was not set. `git diff --check` passed.
+- Went wrong: None.
+- Changed by hand: No real `.env` was read or changed; no secrets were requested or logged. No commit was created.
