@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { createEventDescriptionService } = require('../src/services/eventDescriptionService');
+const {
+  createEventDescriptionService,
+  EventDescriptionError,
+} = require('../src/services/eventDescriptionService');
 
 const requestInput = {
   title: 'Campus Board Game Night',
@@ -84,4 +87,62 @@ test('AC-8 a slow fake Gemini provider is aborted after the request timeout', as
     reason: 'timeout',
   });
   assert.equal(signal.aborted, true);
+});
+
+test('AC-8 rejects malformed or oversized suggestion input', async () => {
+  const service = createEventDescriptionService({ isConfigured: () => false });
+  const invalidInputs = [
+    null,
+    [],
+    { title: 7, keywords: 'board games' },
+    { title: 'Board Night', keywords: null },
+    { title: ' ', keywords: 'board games' },
+    { title: 'Board Night', keywords: ' ' },
+    { title: 't'.repeat(121), keywords: 'board games' },
+    { title: 'Board Night', keywords: 'k'.repeat(301) },
+  ];
+
+  for (const input of invalidInputs) {
+    await assert.rejects(
+      service.suggestDescription(input),
+      (error) => error instanceof EventDescriptionError
+        && error.code === 'invalid_suggestion_input',
+    );
+  }
+});
+
+test('AC-8 rejects suggestions with invalid type, length, controls, or irrelevant content', async () => {
+  const invalidResponses = [
+    null,
+    'Too short',
+    `${requestInput.title} ${'x'.repeat(1000)}`,
+    `${requestInput.title}\u0001 includes a control character and enough text to exceed the minimum length.`,
+    'Join your friends for a delightful gathering and a great time together.',
+  ];
+
+  for (const response of invalidResponses) {
+    const service = createEventDescriptionService({
+      isConfigured: () => true,
+      suggestDescription: async () => response,
+    });
+    assert.deepEqual(await service.suggestDescription(requestInput), {
+      suggestion: null,
+      fallback: true,
+      reason: 'invalid_response',
+    });
+  }
+});
+
+test('AC-8 accepts a suggestion that matches a meaningful keyword without repeating the title', async () => {
+  const service = createEventDescriptionService({
+    isConfigured: () => true,
+    suggestDescription: async () => (
+      'Share board games, pizza, and a relaxed social evening with other students on campus.'
+    ),
+  });
+
+  assert.deepEqual(await service.suggestDescription(requestInput), {
+    suggestion: 'Share board games, pizza, and a relaxed social evening with other students on campus.',
+    fallback: false,
+  });
 });

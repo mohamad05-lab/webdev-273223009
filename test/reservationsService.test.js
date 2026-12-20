@@ -19,6 +19,35 @@ function getReservationsService() {
   return reservationsService;
 }
 
+test('my reservations filters cancelled rows and maps confirmed rows', async (context) => {
+  const reservationsData = require('../src/data/reservations');
+  context.mock.method(reservationsData, 'listForUser', async () => [
+    {
+      id: 'confirmed-1',
+      event_id: 'event-1',
+      user_id: 'student-1',
+      status: 'confirmed',
+      title: 'Campus Board Game Night',
+      starts_at: new Date('2026-12-21T18:00:00.000Z'),
+    },
+    {
+      id: 'cancelled-1',
+      event_id: 'event-2',
+      user_id: 'student-1',
+      status: 'cancelled',
+      title: 'Cancelled Meetup',
+      starts_at: new Date('2026-12-22T18:00:00.000Z'),
+    },
+  ]);
+
+  assert.deepEqual(await getReservationsService().listMyReservations('student-1'), [{
+    id: 'confirmed-1',
+    eventId: 'event-1',
+    eventTitle: 'Campus Board Game Night',
+    eventDate: '2026-12-21T18:00:00.000Z',
+  }]);
+});
+
 async function createFixture(context, { capacity = 5, studentCount = 1 } = {}) {
   const eventId = randomUUID();
   const studentIds = Array.from({ length: studentCount }, () => randomUUID());

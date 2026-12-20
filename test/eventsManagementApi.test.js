@@ -317,6 +317,9 @@ databaseTest('organizer event creation rejects invalid details', async (context)
     { title: 'Past event', date: new Date(Date.now() - 60_000).toISOString(), capacity: 1 },
     { title: 'Invalid capacity', date: futureDate, capacity: 0 },
     { title: 'Fractional capacity', date: futureDate, capacity: 1.5 },
+    { title: 'Invalid description type', date: futureDate, capacity: 1, description: 7 },
+    { title: 'Long description', date: futureDate, capacity: 1, description: 'd'.repeat(1001) },
+    { title: 'Control character description', date: futureDate, capacity: 1, description: 'bad\u0001description' },
   ];
 
   for (const body of invalidEvents) {

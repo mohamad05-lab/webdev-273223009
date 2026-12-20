@@ -79,3 +79,11 @@ Changed in review:
 
 - Disclosure: The user completed the architecture note in `SPEC.md` with AI assistance, permitted by their professor. I did not write or modify the note.
 - Verification results: On a fresh disposable PostgreSQL test database with migrations 001–004 applied, `npm test` passed 45/45 with 0 skips; the official Lab 3 self-check passed 18/18; MCP conformance passed 12/12; `node checks/ex2.mjs` passed 32/32. The CI whole-source line-coverage gate passed at 86.14% (80% required). The strict service gate failed: 76.94% lines, 88.07% branches, and 76.32% functions (100% required). `node checks/ex4.mjs` passed 8/14: still required are a Dockerfile, a single coverage command, completed/evidence-backed UI checklist, `READINESS.md`, and a live URL in `course.json`. No checker or threshold was modified; no real provider calls or credentials were used; no commit was created.
+
+## 2026-12-20 · CI database and coverage repair
+
+- Goal: Ensure CI runs database-backed tests and close remaining service coverage gaps without weakening existing checks.
+- Changed: Added a health-checked PostgreSQL service, `TEST_DATABASE_URL`, and ordered test-database migrations to both CI test and coverage jobs. Added `scripts/migrate-test-db.js`, which validates the isolated test database name and applies the migration files in order. Added focused auth, event-description, provider-client, event-listing, and reservation-list tests. Provider tests stub `fetch`; no real credentials or model calls were used.
+- Verification: On a disposable PostgreSQL test database with migrations 001–004 applied, `npm test` passed 66/66 with 0 skips. The strict service gate passed 100% lines, branches, and functions; the whole-source gate passed at 95.14% lines (80% required). MCP conformance passed 12/12 and `node checks/ex3.mjs` passed 18/18.
+- Went wrong: The first strict coverage run exposed untested branches in auth input handling and event description mapping; focused tests were added and the gate then passed.
+- Changed by hand: No production behavior, migrations, official checkers, acceptance criteria, or thresholds were changed. No commit was created.
