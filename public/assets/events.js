@@ -323,6 +323,16 @@ async function suggestEventDescription() {
       body: JSON.stringify({ title, keywords }),
     });
     if (!response.ok) {
+      if (response.status === 400) {
+        const payload = await response.json();
+        if (
+          payload?.error === 'invalid_suggestion_input'
+          && typeof payload.message === 'string'
+        ) {
+          showEventFormMessage('error', payload.message);
+          return;
+        }
+      }
       showEventFormMessage(
         'warning',
         'A suggestion could not be generated. You can still write the description manually.',

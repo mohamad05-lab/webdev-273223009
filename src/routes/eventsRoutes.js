@@ -23,7 +23,10 @@ function handleEventError(error, res, next) {
     ? EVENT_ERROR_STATUS[error.code]
     : undefined;
   if (!status) return next(error);
-  return res.status(status).json({ error: error.code });
+  return res.status(status).json({
+    error: error.code,
+    ...(error.code === 'invalid_suggestion_input' ? { message: error.message } : {}),
+  });
 }
 
 router.get('/events', loadSessionUser, requirePageAuthentication, (req, res) => {

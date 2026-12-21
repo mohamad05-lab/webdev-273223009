@@ -52,7 +52,17 @@
           <div class="event-form-description">
             <label for="event-description">Event description</label>
             <textarea id="event-description" name="description" rows="4" maxlength="1000" required></textarea>
-            <button id="suggest-description" class="suggestion-button" type="button">Suggest with Gemini</button>
+            <p id="suggestion-privacy-warning" class="suggestion-privacy-warning">
+              The event title and keywords are sent to Google Gemini to generate a suggestion.
+              Do not enter personal or sensitive information, such as names, email addresses,
+              phone numbers, or student IDs.
+            </p>
+            <button
+              id="suggest-description"
+              class="suggestion-button"
+              type="button"
+              aria-describedby="suggestion-privacy-warning"
+            >Suggest with Gemini</button>
           </div>
           <p id="event-form-message" class="event-form-message" role="status" aria-live="polite" hidden></p>
           <div class="event-form-actions">

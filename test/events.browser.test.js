@@ -206,3 +206,52 @@ test('organizer event cards do not show the reserve control', async () => {
     await context.close();
   }
 });
+
+test('organizer suggestion UI explains privacy validation and keeps manual entry available', async () => {
+  apiScenario = {
+    kind: 'response',
+    payload: { events: [], canManageEvents: true },
+    requestCount: 0,
+    status: 200,
+  };
+
+  const { context, externalRequests, page } = await openEventsPage();
+  try {
+    await context.route('**/api/events/description-suggestion', (route) => route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: 'invalid_suggestion_input',
+        message: 'Remove email addresses and phone numbers from the title and keywords before requesting a suggestion.',
+      }),
+    }));
+
+    const warning = page.locator('#suggestion-privacy-warning');
+    await warning.waitFor();
+    assert.equal(await warning.isVisible(), true);
+    assert.match(await warning.textContent(), /sent to Google Gemini/i);
+    assert.match(await warning.textContent(), /do not enter personal or sensitive information/i);
+    assert.equal(
+      await page.locator('#suggest-description').getAttribute('aria-describedby'),
+      'suggestion-privacy-warning',
+    );
+
+    const manualDescription = 'A manually written description remains available to the organizer.';
+    await page.locator('#event-title').fill('Contact organizer@example.test');
+    await page.locator('#event-keywords').fill('board games, pizza');
+    await page.locator('#event-description').fill(manualDescription);
+    await page.locator('#suggest-description').click();
+    const message = page.locator('#event-form-message');
+    await page.locator('#event-form-message[data-state="error"]').waitFor();
+    assert.equal(await message.getAttribute('data-state'), 'error');
+    assert.equal(
+      await message.textContent(),
+      'Remove email addresses and phone numbers from the title and keywords before requesting a suggestion.',
+    );
+    assert.equal(await page.locator('#event-description').inputValue(), manualDescription);
+    assert.equal(await page.locator('#event-save').isEnabled(), true);
+    assert.deepEqual(externalRequests, []);
+  } finally {
+    await context.close();
+  }
+});

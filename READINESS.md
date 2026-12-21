@@ -109,7 +109,7 @@ How I checked: Ran the AC-16 ownership test against an isolated PostgreSQL datab
 
 The temporary database was removed afterward. No production records were affected.
 
-The complete automated suite passed 85 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.22% for lines, 89.42% for branches and 94.06% for functions.
+The complete automated suite passed 91 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.29% for lines, 89.34% for branches and 94.12% for functions.
 
 ## 7. Known gaps, ranked by risk
 
@@ -139,7 +139,11 @@ The source sends a POST request to the Gemini `generateContent` endpoint. The UR
 - `contents[0].parts[0].text`: `Event title: <title>\nOrganizer keywords: <keywords>`.
 - `generationConfig`: `temperature: 0.4` and `maxOutputTokens: 300`.
 
-The service trims the title and keywords, allows a title up to 120 characters and keywords up to 300 characters, and rejects blank or oversized values. It does not detect or remove personal information. Any personal information entered in either field is sent in the request text. The request body does not include an event ID, user ID, email, reservation, existing description, or session token.
+The service trims the title and keywords, allows a title up to 120 characters and keywords up to 300 characters, and rejects blank or oversized values. Before calling Gemini, it also rejects obvious email addresses and common formatted phone numbers in either field with a 400 validation error. The form displays this warning beside the suggestion button: “The event title and keywords are sent to Google Gemini to generate a suggestion. Do not enter personal or sensitive information, such as names, email addresses, phone numbers, or student IDs.” The validation error tells organizers to remove email addresses and phone numbers.
+
+This is a pattern-based safeguard, not complete personal-information detection. It may miss names, student IDs, identifying context, obfuscated values, and formats it does not recognize; broad patterns can also reject legitimate number sequences. Do not treat the filter as a guarantee that all personal information is prevented from being sent. The title and keywords are the only user-entered content in the request; it does not add account metadata such as user ID, reservation, existing description, or session token. The API key remains in the URL query string as noted above.
+
+The focused CE-03 service and browser tests passed 18 tests with zero failures or skips, using fake Gemini clients and a mocked browser response. No real provider requests were made. Full-suite and coverage results are recorded in Section 6.
 
 The external pricing and model-redirection statements below are not verified by repository code or a real provider request. The prior report cited standard paid rates of $0.30 per million input tokens and $2.50 per million output tokens, including thinking tokens; verify those rates against the linked provider documentation before relying on them.
 
@@ -156,7 +160,7 @@ When Gemini credentials are unavailable, the application displays:
 
 How I checked: Clicked Suggest with Gemini on the live website without a configured key. The fallback message appeared, and I successfully created an event using a manual description.
 
-Provider-focused tests reported 18 passed, six database-dependent tests skipped and zero failed. No real provider requests were made during these tests.
+When Gemini credentials are unavailable, manual description entry remains available; validation or provider failures do not remove or overwrite the organizer's manual description.
 
 ## 9. MCP
 

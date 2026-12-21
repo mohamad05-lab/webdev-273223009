@@ -266,6 +266,13 @@ button:hover {
   font-size: 13px;
 }
 
+.suggestion-privacy-warning {
+  margin: 0;
+  color: #8a5a16;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .suggestion-button:hover {
   background: #f0f4ef;
 }

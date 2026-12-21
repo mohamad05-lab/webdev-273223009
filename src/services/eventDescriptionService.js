@@ -5,6 +5,8 @@ const MAX_KEYWORDS_LENGTH = 300;
 const MAX_SUGGESTION_LENGTH = 1000;
 const REQUEST_TIMEOUT_MS = 8_000;
 const NONDESCRIPTIVE_KEYWORDS = new Set(['and', 'for', 'the', 'with', 'from', 'club', 'event']);
+const EMAIL_ADDRESS_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+const PHONE_NUMBER_PATTERN = /(?:^|[^\d])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)/;
 
 class EventDescriptionError extends Error {
   constructor(code, message) {
@@ -21,9 +23,16 @@ class SuggestionTimeoutError extends Error {
   }
 }
 
+function containsObviousPersonalInformation(value) {
+  return EMAIL_ADDRESS_PATTERN.test(value) || PHONE_NUMBER_PATTERN.test(value);
+}
+
 function normalizeInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new EventDescriptionError('invalid_suggestion_input', 'Suggestion details are invalid');
+    throw new EventDescriptionError(
+      'invalid_suggestion_input',
+      'Enter an event title and keywords within the allowed character limits.',
+    );
   }
 
   const title = typeof input.title === 'string' ? input.title.trim() : '';
@@ -34,7 +43,16 @@ function normalizeInput(input) {
     !keywords ||
     keywords.length > MAX_KEYWORDS_LENGTH
   ) {
-    throw new EventDescriptionError('invalid_suggestion_input', 'Suggestion details are invalid');
+    throw new EventDescriptionError(
+      'invalid_suggestion_input',
+      'Enter an event title and keywords within the allowed character limits.',
+    );
+  }
+  if (containsObviousPersonalInformation(title) || containsObviousPersonalInformation(keywords)) {
+    throw new EventDescriptionError(
+      'invalid_suggestion_input',
+      'Remove email addresses and phone numbers from the title and keywords before requesting a suggestion.',
+    );
   }
 
   return { title, keywords };

@@ -25,6 +25,7 @@ Club events.
 - Input: Event title and keywords entered by the organizer.
 - Output: A suggested event description that the organizer can edit before saving.
 - When it fails: If the model is unavailable, slow or returns an invalid response, the organizer can write the description manually.
+- Privacy: The form warns organizers that titles and keywords are sent to Google Gemini and not to enter personal or sensitive information. Server-side validation rejects obvious email addresses and common formatted phone numbers in either field before the provider call. This pattern-based check cannot catch every kind of personal information, so the warning remains important.
 
 ## Auth
 <!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
