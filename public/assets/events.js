@@ -130,26 +130,32 @@ function createEventCard(event, isOrganizer) {
   reservationStatus.setAttribute('aria-live', 'polite');
   if (event.reservationId) {
     reservationStatus.textContent = 'You have a reservation.';
+  } else if (isOrganizer) {
+    reservationStatus.textContent = 'Only students can reserve a place.';
   } else if (event.availablePlaces === 0) {
     reservationStatus.textContent = 'This event is full.';
   } else {
     reservationStatus.textContent = 'You have not reserved a place.';
   }
 
-  const actionButton = document.createElement('button');
-  actionButton.className = 'reservation-button';
-  actionButton.type = 'button';
-  actionButton.dataset.eventId = event.id;
-  if (event.reservationId) {
-    actionButton.dataset.action = 'cancel';
-    actionButton.dataset.reservationId = event.reservationId;
-    actionButton.textContent = 'Cancel reservation';
+  if (event.reservationId || !isOrganizer) {
+    const actionButton = document.createElement('button');
+    actionButton.className = 'reservation-button';
+    actionButton.type = 'button';
+    actionButton.dataset.eventId = event.id;
+    if (event.reservationId) {
+      actionButton.dataset.action = 'cancel';
+      actionButton.dataset.reservationId = event.reservationId;
+      actionButton.textContent = 'Cancel reservation';
+    } else {
+      actionButton.dataset.action = 'reserve';
+      actionButton.textContent = event.availablePlaces === 0 ? 'Event full' : 'Reserve place';
+      actionButton.disabled = event.availablePlaces === 0;
+    }
+    reservationControls.append(reservationStatus, actionButton);
   } else {
-    actionButton.dataset.action = 'reserve';
-    actionButton.textContent = event.availablePlaces === 0 ? 'Event full' : 'Reserve place';
-    actionButton.disabled = event.availablePlaces === 0;
+    reservationControls.append(reservationStatus);
   }
-  reservationControls.append(reservationStatus, actionButton);
 
   if (isOrganizer) {
     const editButton = document.createElement('button');

@@ -22,7 +22,11 @@ async function listMyReservations(userId) {
     }));
 }
 
-async function reserveEvent(userId, eventId) {
+async function reserveEvent(userId, eventId, userRole) {
+  if (userRole !== 'student') {
+    throw new ReservationError('student_required', 'Only students can reserve event places');
+  }
+
   return reservationsData.withTransaction(async (transaction) => {
     const event = await transaction.lockEvent(eventId);
     if (!event) {

@@ -173,3 +173,36 @@ test('events page shows the error state and retry button for a mocked server fai
     await context.close();
   }
 });
+
+test('organizer event cards do not show the reserve control', async () => {
+  apiScenario = {
+    kind: 'response',
+    payload: {
+      canManageEvents: true,
+      events: [{
+        id: 'organizer-event',
+        title: 'Organizer event',
+        date: '2027-01-01T18:00:00.000Z',
+        capacity: 5,
+        availablePlaces: 5,
+        reservationId: null,
+      }],
+    },
+    requestCount: 0,
+    status: 200,
+  };
+
+  const { context, externalRequests, page } = await openEventsPage();
+  try {
+    await page.locator('#events-list .event-card').waitFor();
+    assert.equal(await page.locator('button[data-action="reserve"]').count(), 0);
+    assert.equal(await page.locator('[data-edit-event-id]').count(), 1);
+    assert.equal(
+      await page.locator('.reservation-status').textContent(),
+      'Only students can reserve a place.',
+    );
+    assert.deepEqual(externalRequests, []);
+  } finally {
+    await context.close();
+  }
+});

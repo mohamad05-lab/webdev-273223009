@@ -244,3 +244,22 @@ databaseTest('MCP reserve_event rejects organizers without creating a reservatio
     { isError: true, confirmedReservations: 0 },
   );
 });
+
+databaseTest('MCP explains that only students can reserve event places', async (context) => {
+  const { eventId, organizerId, tokens } = await createFixture(context, {
+    includeOrganizer: true,
+  });
+  const client = startMcpServer(tokens.get(organizerId));
+  context.after(() => client.close());
+
+  const response = await client.request(rpc(1, 'tools/call', {
+    name: 'reserve_event',
+    arguments: { eventId },
+  }));
+
+  assert.equal(response.result.isError, true);
+  assert.equal(
+    response.result.content[0].text,
+    'Only students can reserve places at events.',
+  );
+});

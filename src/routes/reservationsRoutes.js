@@ -13,6 +13,7 @@ const RESERVATION_ERROR_STATUS = {
   event_not_found: 404,
   reservation_not_found: 404,
   reservation_not_owned: 403,
+  student_required: 403,
 };
 
 function handleReservationError(error, res, next) {
@@ -30,7 +31,11 @@ router.post(
   requireSameOrigin,
   async (req, res, next) => {
     try {
-      const reservation = await reservationsService.reserveEvent(req.user.id, req.params.eventId);
+      const reservation = await reservationsService.reserveEvent(
+        req.user.id,
+        req.params.eventId,
+        req.user.role,
+      );
       return res.status(201).json({ reservation });
     } catch (error) {
       return handleReservationError(error, res, next);

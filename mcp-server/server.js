@@ -78,6 +78,7 @@ const PROJECT_ERROR_MESSAGES = {
   duplicate_reservation: 'You already have an active reservation for this event.',
   event_full: 'The event is full.',
   event_not_found: 'The event was not found.',
+  student_required: 'Only students can reserve places at events.',
 };
 
 function send(reply) {
@@ -117,7 +118,7 @@ async function callProjectTool(id, name, args) {
       && typeof args.eventId === 'string'
       && UUID_PATTERN.test(args.eventId)
     ) {
-      const reservation = await reservationsService.reserveEvent(user.id, args.eventId);
+      const reservation = await reservationsService.reserveEvent(user.id, args.eventId, user.role);
       return textResult(id, JSON.stringify({
         reservationId: reservation.id,
         eventId: reservation.event_id,

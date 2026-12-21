@@ -152,7 +152,7 @@ databaseTest('AC-10 events include the signed-in student reservation information
     capacity: 2,
     studentCount: 2,
   });
-  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId);
+  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId, 'student');
 
   const ownerResponse = await request('/api/events', { token: tokens.get(studentIds[0]) });
   const otherResponse = await request('/api/events', { token: tokens.get(studentIds[1]) });
@@ -203,7 +203,7 @@ databaseTest('AC-13 full event reservation returns 409 and does not add a row', 
     capacity: 1,
     studentCount: 2,
   });
-  await reservationsService.reserveEvent(studentIds[0], eventId);
+  await reservationsService.reserveEvent(studentIds[0], eventId, 'student');
 
   const response = await request(`/api/events/${eventId}/reservations`, {
     method: 'POST',
@@ -235,7 +235,7 @@ databaseTest('AC-14 duplicate reservation endpoint returns 409 without a second 
 
 databaseTest('AC-15 cancellation endpoint returns 204 and deletes the owner reservation', async (context) => {
   const { eventId, studentIds, tokens } = await createFixture(context);
-  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId);
+  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId, 'student');
 
   const response = await request(`/api/reservations/${reservation.id}`, {
     method: 'DELETE',
@@ -248,7 +248,7 @@ databaseTest('AC-15 cancellation endpoint returns 204 and deletes the owner rese
 
 databaseTest('AC-16 cancellation endpoint returns 403 for another student', async (context) => {
   const { eventId, studentIds, tokens } = await createFixture(context, { studentCount: 2 });
-  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId);
+  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId, 'student');
 
   const response = await request(`/api/reservations/${reservation.id}`, {
     method: 'DELETE',
@@ -262,7 +262,7 @@ databaseTest('AC-16 cancellation endpoint returns 403 for another student', asyn
 
 databaseTest('AC-17 unauthenticated reserve and cancel requests return 401 without changes', async (context) => {
   const { eventId, studentIds } = await createFixture(context);
-  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId);
+  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId, 'student');
 
   const reserveResponse = await request(`/api/events/${eventId}/reservations`, { method: 'POST' });
   const cancelResponse = await request(`/api/reservations/${reservation.id}`, { method: 'DELETE' });
@@ -274,7 +274,7 @@ databaseTest('AC-17 unauthenticated reserve and cancel requests return 401 witho
 
 databaseTest('cross-origin reservation mutations are rejected without database changes', async (context) => {
   const { eventId, studentIds, tokens } = await createFixture(context);
-  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId);
+  const reservation = await reservationsService.reserveEvent(studentIds[0], eventId, 'student');
   const attackerOrigin = 'https://attacker.example';
 
   const reserveResponse = await request(`/api/events/${eventId}/reservations`, {

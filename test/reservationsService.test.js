@@ -48,6 +48,25 @@ test('my reservations filters cancelled rows and maps confirmed rows', async (co
   }]);
 });
 
+test('reservation service rejects organizers before opening a transaction', async () => {
+  const reservationsData = require('../src/data/reservations');
+  const originalWithTransaction = reservationsData.withTransaction;
+  let transactionStarted = false;
+  reservationsData.withTransaction = async () => {
+    transactionStarted = true;
+  };
+
+  try {
+    await assert.rejects(
+      getReservationsService().reserveEvent(randomUUID(), randomUUID(), 'organizer'),
+      (error) => error.code === 'student_required',
+    );
+    assert.equal(transactionStarted, false);
+  } finally {
+    reservationsData.withTransaction = originalWithTransaction;
+  }
+});
+
 async function createFixture(context, { capacity = 5, studentCount = 1 } = {}) {
   const eventId = randomUUID();
   const studentIds = Array.from({ length: studentCount }, () => randomUUID());
@@ -88,7 +107,7 @@ databaseTest('AC-13 concurrent reservations cannot exceed event capacity', async
   const { eventId, studentIds } = await createFixture(context, { capacity: 1, studentCount: 2 });
   const service = getReservationsService();
   const results = await Promise.allSettled(
-    studentIds.map((studentId) => service.reserveEvent(studentId, eventId)),
+    studentIds.map((studentId) => service.reserveEvent(studentId, eventId, 'student')),
   );
   const fulfilled = results.filter((result) => result.status === 'fulfilled');
   const rejected = results.filter((result) => result.status === 'rejected');
@@ -102,10 +121,10 @@ databaseTest('AC-13 concurrent reservations cannot exceed event capacity', async
 databaseTest('AC-14 duplicate reservation is refused without adding a row', async (context) => {
   const { eventId, studentIds } = await createFixture(context);
   const service = getReservationsService();
-  await service.reserveEvent(studentIds[0], eventId);
+  await service.reserveEvent(studentIds[0], eventId, 'student');
 
   await assert.rejects(
-    service.reserveEvent(studentIds[0], eventId),
+    service.reserveEvent(studentIds[0], eventId, 'student'),
     (error) => error.code === 'duplicate_reservation',
   );
   assert.equal(await countConfirmedReservations(eventId), 1);
@@ -131,7 +150,7 @@ test('AC-14 a unique-index violation is reported as a duplicate reservation', as
     });
 
     await assert.rejects(
-      getReservationsService().reserveEvent(userId, eventId),
+      getReservationsService().reserveEvent(userId, eventId, 'student'),
       (error) => error.code === 'duplicate_reservation',
     );
 
@@ -148,7 +167,7 @@ test('AC-14 a unique-index violation is reported as a duplicate reservation', as
     });
 
     await assert.rejects(
-      getReservationsService().reserveEvent(userId, eventId),
+      getReservationsService().reserveEvent(userId, eventId, 'student'),
       (error) => error === unrelatedUniqueError,
     );
   } finally {
@@ -159,7 +178,7 @@ test('AC-14 a unique-index violation is reported as a duplicate reservation', as
 databaseTest('AC-15 a student can cancel and delete their own reservation', async (context) => {
   const { eventId, studentIds } = await createFixture(context);
   const service = getReservationsService();
-  const reservation = await service.reserveEvent(studentIds[0], eventId);
+  const reservation = await service.reserveEvent(studentIds[0], eventId, 'student');
 
   await service.cancelReservation(studentIds[0], reservation.id);
 
@@ -170,7 +189,7 @@ databaseTest('AC-15 a student can cancel and delete their own reservation', asyn
 databaseTest('AC-16 another student cannot cancel the reservation', async (context) => {
   const { eventId, studentIds } = await createFixture(context, { studentCount: 2 });
   const service = getReservationsService();
-  const reservation = await service.reserveEvent(studentIds[0], eventId);
+  const reservation = await service.reserveEvent(studentIds[0], eventId, 'student');
 
   await assert.rejects(
     service.cancelReservation(studentIds[1], reservation.id),
@@ -185,7 +204,7 @@ databaseTest('AC-18 missing event or reservation is reported without database ch
   const missingId = randomUUID();
 
   await assert.rejects(
-    service.reserveEvent(studentIds[0], missingId),
+    service.reserveEvent(studentIds[0], missingId, 'student'),
     (error) => error.code === 'event_not_found',
   );
   await assert.rejects(
@@ -245,7 +264,7 @@ databaseTest('AC-19 failed reservation insert leaves no partial database changes
     triggerCreated = true;
 
     await assert.rejects(
-      getReservationsService().reserveEvent(studentIds[0], eventId),
+      getReservationsService().reserveEvent(studentIds[0], eventId, 'student'),
       (error) => error.code === 'P0001',
     );
     assert.equal(await countConfirmedReservations(eventId), 0);
