@@ -23,11 +23,11 @@ the text is readable, and nothing jumps around while it loads.
 A screen that only handles "it worked" is a screen that lies to the user on the day it matters.
 
 - [ ] **Loading.** Something tells the user the app is working, within about 100 ms.
-  - how I checked:
-- [ ] **Empty.** The screen says what this list is for and what to do next, instead of showing nothing.
-  - how I checked:
-- [ ] **Error.** A sentence a person can read. Never a raw JSON body, never a stack trace, never just "Error".
-  - how I checked:
+  - how I checked: Ran `node --test test/events.browser.test.js`; the isolated loading test passed and asserted the loading message and three skeleton cards while the mocked API response was pending. It did not measure the 100 ms threshold, so this item remains unticked. The screenshot is a local simulation, not production evidence.
+- [x] **Empty.** The screen says what this list is for and what to do next, instead of showing nothing.
+  - how I checked: The isolated browser test passed with a mocked empty API response and checked the empty-state message. The screenshot is a local simulation.
+- [x] **Error.** A sentence a person can read. Never a raw JSON body, never a stack trace, never just "Error".
+  - how I checked: The isolated browser test passed with a mocked 503 response and checked the readable message and retry button. The screenshot is a local simulation.
 - [ ] **Success.** The user can see that what they did took effect, without reloading the page to find out.
   - how I checked:
 
@@ -48,10 +48,10 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 
 ## The model feature
 
-- [ ] **It shows that it is thinking.** A model call is slow and a free service may have been asleep; a frozen button is the worst possible answer.
-  - how I checked:
-- [ ] **It shows when it failed,** and the rest of the screen still works.
-  - how I checked:
+- [x] **It shows that it is thinking.** A model call is slow and a free service may have been asleep; a frozen button is the worst possible answer.
+  - how I checked: Held a mocked suggestion response pending in a local Playwright browser and observed the disabled Suggest button and “Generating a description suggestion...” message. This verifies the UI state only; no provider call was made.
+- [x] **It shows when it failed,** and the rest of the screen still works.
+  - how I checked: Verified the Gemini manual-entry fallback on the live website and created an event using a manual description. Also captured a local screenshot using a mocked fallback response; that image is simulated.
 - [ ] **The user can tell the model's suggestion from a fact.** It is labelled as a suggestion, not presented as data the app knows.
   - how I checked:
 
@@ -64,3 +64,23 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 
 <!-- Screenshots of at least the four states of one screen, and of the model feature
      thinking and failing. A link to them is enough; they do not have to be in the repo. -->
+
+The following screenshots were captured locally with Playwright against the local events page. API responses were mocked, and browser requests to other origins were blocked. These images are **simulated evidence**, not screenshots of the production site.
+
+![Simulated loading state, captured locally with a pending mocked API response](./ui/events-loading-simulated.png)
+![Simulated empty state, captured locally with a mocked empty API response](./ui/events-empty-simulated.png)
+![Simulated error state, captured locally with a mocked 503 response](./ui/events-error-simulated.png)
+![Simulated content state, captured locally with a mocked event](./ui/events-content-simulated.png)
+![Simulated Gemini thinking state, captured locally with a held mocked response](./ui/gemini-thinking-simulated.png)
+![Simulated Gemini fallback, captured locally with a mocked fallback response](./ui/gemini-fallback-simulated.png)
+
+The content state was also manually verified on the live website; no production screenshot was captured. Gemini's manual fallback was verified on the live website as described above.
+
+## Recorded network measurements
+
+| Network profile | Requests | Completion time |
+|---|---:|---:|
+| Slow 4G | 5 | 2.09 seconds |
+| 3G | 5 | 6.41 seconds |
+
+These are the recorded Exercise 4 measurements. No DevTools screenshot or HAR export was saved.

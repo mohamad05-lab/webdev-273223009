@@ -1,0 +1,178 @@
+# Exercise 4 — Production Readiness
+
+Project: Club Events
+Date: December 20, 2026
+
+This report documents the tests performed during Exercise 4. AI assistance was used to organize and draft the report from observed results.
+
+## 1. Live URL and how to verify it
+
+Live application: https://webdev-273223009.onrender.com
+
+The application is deployed on Render using Docker and connected to a Neon PostgreSQL database.
+
+How I checked:
+- Opened the live website and signed in.
+- Opened `/health` and received `{"status":"ok","db":"ok"}`.
+- Created Live Persistence Test with a capacity of 10 and confirmed that it remained available after redeployment.
+- The original Lab Test Event also retained its 30 available places.
+
+## 2. Environment variables
+
+| Variable | Purpose | Source | Secret |
+|---|---|---|---|
+| DATABASE_URL | PostgreSQL connection | Neon | Yes |
+| NODE_ENV | Production mode | Render configuration | No |
+| PUBLIC_BASE_URL | Public application address and origin validation | Render configuration | No |
+| PORT | Server listening port | Render | No |
+| GOOGLE_CLIENT_ID | Google OAuth identification | Google | No |
+| GOOGLE_CLIENT_SECRET | Google OAuth authentication | Google | Yes |
+| GOOGLE_REDIRECT_URI | OAuth callback address | Application configuration | No |
+| GEMINI_API_KEY | Gemini API authentication | Google | Yes |
+| MCP_TOKEN | Active Club Events session used by authenticated MCP project tools | Local environment | Yes |
+| CODESPACE_NAME | Enables the Codespaces localhost origin fallback | GitHub Codespaces | No |
+
+Google and Gemini credentials are not configured in production. Their absence does not prevent normal password authentication or manual event creation.
+
+`MCP_TOKEN` is a regular Club Events session token, not a separately scoped MCP token. It is only needed when using the MCP project tools. `CODESPACE_NAME` is optional and is supplied by Codespaces.
+
+How I checked: Inspected the environment references, confirmed that `.env` is ignored by Git, and verified that production startup rejects a missing DATABASE_URL. Production environment values were not verified from repository files.
+
+## 3. What happens when things fail
+
+| Failure | Observed result |
+|---|---|
+| Database unavailable | HTTP 503 with `{"status":"error","db":"down"}` |
+| Invalid JSON | Returned `invalid_json` |
+| Unauthenticated event creation | HTTP 401 with `authentication_required` |
+| Failed CI | Render did not deploy the failing commit |
+| Deployment rollback | Previous working version restored |
+| Gemini unavailable | Manual description entry remains available |
+
+The rollback took approximately 17.42 seconds according to my stopwatch. Render reported a deployment duration of 11.3 seconds.
+
+One deployment of commit `a7b6548` failed after 18 minutes and 15 seconds because its health check timed out. The previous application remained healthy. Retrying the same commit succeeded in 50.1 seconds without code changes. The original cause remains unknown.
+
+How I checked: Ran a local Docker container with an invalid database address, sent invalid API requests using curl, deliberately failed a CI test, and performed a rollback and redeployment through the Render dashboard.
+
+The browser experience during an actual database outage was not separately verified.
+
+## 4. Four states of one screen
+
+The upcoming events page implements four states:
+
+| State | Behavior |
+|---|---|
+| Loading | Loading message and skeleton cards |
+| Content | Event cards, reservation controls and available places |
+| Empty | A message explaining that there are no upcoming events |
+| Error | A readable error message and retry button |
+
+How I checked: The content state was verified manually on the live website. Loading, empty and error states were tested using isolated Playwright browser tests with mocked API responses.
+
+All three browser tests passed. Testing discovered a CSS visibility problem involving the hidden attribute, which was corrected.
+
+Manual observation of the loading state on the live website was unsuccessful. The empty and error states were verified locally rather than against production data.
+
+## 5. Request waterfall
+
+I measured the events page using Microsoft Edge DevTools with caching disabled.
+
+| Measurement | Slow 4G | 3G |
+|---|---:|---:|
+| Requests | 5 | 5 |
+| Total completion time | 2.09 seconds | 6.41 seconds |
+| DOMContentLoaded | 1.49 seconds | 4.35 seconds |
+| Transferred data | 9.7 kB | 9.7 kB |
+
+The HTML document loads first, followed by CSS and JavaScript. The events JavaScript then requests the event data from the API.
+
+How I checked: Opened the Network tab, enabled Disable cache, selected Slow 4G and then 3G, and reloaded the page. All five recorded entries had a successful status.
+
+## 6. Security basics checked
+
+The public application uses HTTPS. Application credentials are stored outside the tracked repository.
+
+The agent reviewed the routes, services, tracked files and Git history for security problems and secrets. An independent comprehensive history scan remains outstanding.
+
+Reservation cancellation checks authentication and ownership separately. Event creation and editing require organizer permissions.
+
+Session cookie settings include:
+
+- HttpOnly: prevents normal browser JavaScript from reading the session cookie.
+- Secure: restricts production cookies to HTTPS.
+- SameSite=Lax: reduces cross-site request risks.
+- Path=/: allows the cookie to be used throughout the application.
+- Eight-hour expiration: limits session lifetime.
+
+How I checked: Ran the AC-16 ownership test against an isolated PostgreSQL database. The automated test returned HTTP 403. I also manually attempted cancellation using a second disposable student's session and received `reservation_not_owned`. A database query confirmed that the original reservation remained confirmed.
+
+The temporary database was removed afterward. No production records were affected.
+
+The complete automated suite passed 79 tests with zero failures. Service coverage was 100% for lines, branches and functions. Overall line coverage was 95.19%.
+
+## 7. Known gaps, ranked by risk
+
+1. **HIGH — MCP reservation role check:** `SPEC.md` limits `reserve_event` to signed-in students, but the MCP server verifies only that `MCP_TOKEN` identifies an active session. It does not check the user's role, so an organizer session can invoke the tool. This is a direct authorization mismatch.
+2. **MEDIUM — Organizer event ownership policy:** Any organizer can edit an event; there is no per-event organizer ownership check. `SPEC.md` does not define whether organizers may edit each other's events, so the intended policy must be decided before adding a restriction.
+3. **MEDIUM — Origin validation:** Login and Google account linking accept a missing `Origin` header. Rejecting missing origins would make these checks stricter; current behavior is confirmed in source.
+4. **MEDIUM — Deployment reliability:** A deployment timed out for an unknown reason. This leaves availability risk unresolved; deployment logs and monitoring are needed to identify the cause.
+5. **MEDIUM — Security verification:** An independent full secrets-history scan and direct inspection of production cookie flags remain outstanding. Without these, historical exposure and deployed cookie behavior are not confirmed.
+6. **LOW — Live provider integrations:** Google OAuth and Gemini have not been verified using real provider credentials. This limits confidence in production integrations; automated tests use fake clients and manual event entry remains available.
+7. **LOW — Gemini model compatibility:** The repository configures `gemini-2.5-flash`. The deprecation and redirection claim below comes from external documentation and was not verified against repository code or by a live provider request; compatibility needs confirmation.
+8. **LOW — Free hosting limitations:** Render may suspend the application during inactivity, resulting in slower initial responses. This is a hosting-plan concern, not measured application behavior.
+9. **LOW — UI evidence:** Local Playwright screenshots now document mocked loading, empty, error, content, Gemini thinking, and fallback states in `docs/ui/`. They are simulated, not production screenshots, and browser-state tests cover only the events page. The 13 unticked UI items remain gaps: consistent spacing/type scales; 380/768/1280-pixel responsiveness; layout stability; the loading 100 ms target; action-success feedback; keyboard-only flow; visible focus; measured 4.5:1 contrast; screen-reader input labels; correct title and language; 44-pixel touch targets; suggestion-vs-fact labeling; and a dark-mode decision. Live screenshots of the states are also missing.
+10. **LOW — Load testing:** Behavior with a large number of simultaneous students has not been measured, so capacity under that load is unknown.
+
+How I checked: Compared the authorization and Origin behavior with `SPEC.md` and the route/MCP source, and reviewed the deployment history, automated tests, browser measurements and integration test results. The severity labels reflect the potential impact and the degree to which each concern is confirmed; external hosting and model claims remain unverified here.
+
+## 8. Model feature
+
+The application includes an optional AI-generated event description feature.
+
+The configured model identifier is `gemini-2.5-flash`. Google states that requests using this identifier are redirected to Gemini 3.5 Flash-Lite from December 1, 2026.
+
+The source sends a POST request to the Gemini `generateContent` endpoint. The URL includes the `GEMINI_API_KEY` as a query parameter; its value is not included in this report. The JSON body contains:
+
+- `systemInstruction.parts[0].text`: “Write a concise, inviting description for a university club event. Use only the title and keywords provided. Return plain text only.”
+- `contents[0].parts[0].text`: `Event title: <title>\nOrganizer keywords: <keywords>`.
+- `generationConfig`: `temperature: 0.4` and `maxOutputTokens: 300`.
+
+The service trims the title and keywords, allows a title up to 120 characters and keywords up to 300 characters, and rejects blank or oversized values. It does not detect or remove personal information. Any personal information entered in either field is sent in the request text. The request body does not include an event ID, user ID, email, reservation, existing description, or session token.
+
+The external pricing and model-redirection statements below are not verified by repository code or a real provider request. The prior report cited standard paid rates of $0.30 per million input tokens and $2.50 per million output tokens, including thinking tokens; verify those rates against the linked provider documentation before relying on them.
+
+Assuming 500 input tokens and 100 total output tokens, an example request would cost approximately $0.0004. This is an estimate, not measured usage.
+
+Sources:
+
+- https://ai.google.dev/gemini-api/docs/pricing
+- https://ai.google.dev/gemini-api/docs/deprecations
+
+When Gemini credentials are unavailable, the application displays:
+
+“A suggestion is unavailable. You can still write the description manually.”
+
+How I checked: Clicked Suggest with Gemini on the live website without a configured key. The fallback message appeared, and I successfully created an event using a manual description.
+
+Provider-focused tests reported 18 passed, six database-dependent tests skipped and zero failed. No real provider requests were made during these tests.
+
+## 9. MCP
+
+The server exposes five tools:
+
+| Tool | Purpose and permission |
+|---|---|
+| `find_lecture` | Reads the bundled lecture by number. No session token is required. |
+| `search_topics` | Searches bundled lecture topics. No session token is required. |
+| `list_events` | Lists upcoming events for the user identified by `MCP_TOKEN`; `SPEC.md` allows signed-in users. |
+| `my_reservations` | Lists reservations belonging to the user identified by `MCP_TOKEN`; it does not accept a user ID argument. |
+| `reserve_event` | Reserves an event for the user identified by `MCP_TOKEN`; it does not accept a user ID argument. `SPEC.md` says this is for signed-in students. |
+
+The two lecture tools do not require authentication. The three project tools use the single process-level `MCP_TOKEN`, which must resolve to an active Club Events session. It is a standard session token: generated from 32 random bytes, stored as a SHA-256 hash, and valid for eight hours. It has no separate MCP scopes, and the server does not authenticate individual MCP clients; a client connected to this local stdio server uses the configured session identity.
+
+**Authorization gap:** The server checks that the session is active but does not check that its user has the `student` role before `reserve_event`. Therefore an organizer's valid session can call it, despite the student-only permission in `SPEC.md`. The HTTP reservation route also currently checks authentication without a student-role check. The existing MCP test covers a student session and a missing token, but not an organizer session.
+
+The MCP server is a local stdio process. The production Dockerfile copies `src/` and `public/`, not `mcp-server/`, and starts the web application; this supports that the MCP server is not included in that image, but does not independently verify Render's dashboard configuration.
+
+How I checked: Inspected the MCP tool definitions, session lookup, service calls, `SPEC.md`, Dockerfile and MCP tests. Earlier local MCP verification reported 12 passing checks; that self-check does not establish the project-tool role permissions described above. No MCP token value was read.

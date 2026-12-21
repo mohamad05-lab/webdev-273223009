@@ -8,3 +8,7 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 | 2026-12-15 | Gemini CLI | N/A | N/A | N/A | Unknown |
 | 2026-12-16 | GitHub Copilot | N/A | N/A | Not recorded | Unknown |
 | 2026-12-18 | GitHub Copilot | N/A | N/A | Not recorded | Unknown |
+| 2026-12-20 | GitHub Copilot (telemetry model label: `gpt-6-luna`) | 8,785,438 | 159,922 | Not recorded | Unknown |
+| 2026-12-20 | GitHub Copilot (telemetry model label: `gpt-6-luna`; partial snapshot) | 4,441,295 | 69,963 | Not recorded | Unknown |
+
+The two December 20 token totals come from local session-usage records; `gpt-6-luna` is the recorded telemetry model label, not a confirmed Copilot billing model. The later session's last recorded usage was at 23:06:35 UTC, so that row is a partial snapshot and excludes later turns. The records provide no corresponding dollar cost or applicable public list price; costs remain Unknown and no price list was applied. Credits were not recorded for these sessions. No real Gemini API requests were made by the documented tests or fallback checks, so those checks incurred $0 in Gemini API usage; usage outside those checks is unknown.

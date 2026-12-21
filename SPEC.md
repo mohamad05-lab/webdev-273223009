@@ -46,13 +46,24 @@ Club events.
 <!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
 - Stack: HTML, CSS and JavaScript.
 - Screen 1: Sign-in page.
-- Screen 2: Upcoming club events with available places.
-- Screen 3: Event details with reservation and cancellation buttons.
-- Each screen handles loading, empty, error and success states.
+- Screen 2: Upcoming club events with available places, event details, reservation controls and organizer tools.
+- The upcoming events page has loading, empty, error and success messages. Sign-in displays authentication errors and Google-link confirmation; it does not show an in-page loading state.
 
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
      plus one place where your own code does not match this layering. -->
+
+### Screen rendering
+
+| Screen | Where it is rendered | Why browser rendering fits | What users see while waiting |
+|---|---|---|---|
+| Sign-in | `GET /login` serves `public/login.html`; `public/assets/login.js` handles query-string errors and Google-link confirmation. | Native HTML forms and browser navigation fit password sign-in and the redirect-based Google flow. | There is no in-page loading message or submit-state label; the browser submits the form and follows the server redirect. |
+| Upcoming events | `GET /events` serves `public/events.html`; `public/assets/events.js` fetches the events API and renders cards and organizer controls. | Browser DOM updates support interactive reservations, list refreshes, and the inline organizer form without a separate details page. | “Loading upcoming events...” with three skeleton cards while the events request is pending. A Gemini suggestion request shows “Generating a description suggestion...” and disables its controls. |
+
+Event details and reservation/cancellation controls are part of event cards on the upcoming events page. The create/edit organizer form is embedded on that page as well; neither is a separate screen.
+
+AI assistance was used to draft this rendering summary from the existing routes and frontend files; the descriptions were checked against those sources. No application code was changed.
+
 ### Reservation request flow
 
 When a student clicks "Reserve place", `public/assets/events.js` sends a POST request to `/api/events/:eventId/reservations`.
