@@ -80,6 +80,12 @@ The reservation service currently handles PostgreSQL-specific error code `23505`
 
 I would keep the current implementation for now because it correctly prevents duplicate reservations and is covered by automated tests. In a future improvement, I would move database-specific error translation into the data layer.
 
+### Organizer event management policy
+
+Organizers form a shared events management team. Any authenticated organizer may create events and edit any event, regardless of which organizer created it. Students cannot create or edit events. There is no per-event organizer ownership restriction.
+
+This shared access makes it easier for organizers to collaborate and cover one another's work. The trade-off is that a compromised or misused organizer account can change any event, not just events created by that person. Normal event validation and capacity rules still apply.
+
 ## Acceptance criteria
 
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
@@ -89,12 +95,6 @@ I would keep the current implementation for now because it correctly prevents du
 - [AC-6] When a regular student attempts to edit an event, the request returns 403 and the event remains unchanged.
 - [AC-7] When a student signs in with Google and confirms ownership of their existing verified account, no duplicate account is created.
 - [AC-8] When the AI feature is unavailable, the organizer can enter the event description manually.
-
-### Organizer event management policy
-
-Organizers form a shared events management team. Any authenticated organizer may create events and edit any event, regardless of which organizer created it. Students cannot create or edit events. There is no per-event organizer ownership restriction.
-
-This shared access makes it easier for organizers to collaborate and cover one another's work. The trade-off is that a compromised or misused organizer account can change any event, not just events created by that person. Normal event validation and capacity rules still apply.
 
 ### Slice 1: sign-in and the upcoming events list
 - [AC-9] After completing the GitHub Codespaces private-port authentication gate, a visitor without a Club Events session who opens `/events` is redirected (`302`) to `/login`.
