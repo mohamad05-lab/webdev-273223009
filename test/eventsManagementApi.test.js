@@ -34,11 +34,16 @@ if (testDatabaseUrl) {
   });
 }
 
-async function createFixture(context) {
+async function createFixture(context, { includeSecondOrganizer = false } = {}) {
   const organizerId = randomUUID();
+  const secondOrganizerId = includeSecondOrganizer ? randomUUID() : null;
   const studentIds = [randomUUID(), randomUUID()];
   const eventTitles = [];
-  const userIds = [organizerId, ...studentIds];
+  const userIds = [
+    organizerId,
+    ...(secondOrganizerId ? [secondOrganizerId] : []),
+    ...studentIds,
+  ];
   const tokens = new Map(userIds.map((userId) => [
     userId,
     randomBytes(32).toString('base64url'),
@@ -66,6 +71,14 @@ async function createFixture(context) {
     ],
   );
 
+  if (secondOrganizerId) {
+    await pool.query(
+      `INSERT INTO users (id, email, password_hash, role)
+       VALUES ($1, $2, 'test-only-password-hash', 'organizer')`,
+      [secondOrganizerId, `organizer-${secondOrganizerId}@example.test`],
+    );
+  }
+
   for (const [userId, token] of tokens) {
     const tokenHash = createHash('sha256').update(token).digest('hex');
     await pool.query(
@@ -75,7 +88,7 @@ async function createFixture(context) {
     );
   }
 
-  return { eventTitles, organizerId, studentIds, tokens };
+  return { eventTitles, organizerId, secondOrganizerId, studentIds, tokens };
 }
 
 async function request(path, { method = 'GET', token, body, rawBody, origin = baseUrl } = {}) {
@@ -262,6 +275,41 @@ databaseTest('an organizer can edit an existing event', async (context) => {
   assert.equal(body.event.title, title);
   assert.equal(body.event.date, date);
   assert.equal(body.event.capacity, 6);
+});
+
+databaseTest('AC-20 an organizer can edit an event created by another organizer', async (context) => {
+  const {
+    eventTitles,
+    organizerId,
+    secondOrganizerId,
+    tokens,
+  } = await createFixture(context, { includeSecondOrganizer: true });
+  const title = `Exercise 5 shared organizer event ${randomUUID()}`;
+  const createdDate = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+  const createResponse = await request('/api/events', {
+    method: 'POST',
+    token: tokens.get(organizerId),
+    body: { title, date: createdDate, capacity: 4 },
+  });
+  const created = await createResponse.json();
+  eventTitles.push(title);
+
+  assert.equal(createResponse.status, 201);
+
+  const updatedTitle = `${title} updated by the team`;
+  const updatedDate = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+  eventTitles.push(updatedTitle);
+  const updateResponse = await request(`/api/events/${created.event.id}`, {
+    method: 'PUT',
+    token: tokens.get(secondOrganizerId),
+    body: { title: updatedTitle, date: updatedDate, capacity: 5 },
+  });
+  const updated = await updateResponse.json();
+
+  assert.equal(updateResponse.status, 200);
+  assert.equal(updated.event.title, updatedTitle);
+  assert.equal(updated.event.date, updatedDate);
+  assert.equal(updated.event.capacity, 5);
 });
 
 databaseTest('an organizer cannot lower capacity below confirmed reservations', async (context) => {

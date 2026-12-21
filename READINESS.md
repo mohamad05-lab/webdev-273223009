@@ -109,20 +109,21 @@ How I checked: Ran the AC-16 ownership test against an isolated PostgreSQL datab
 
 The temporary database was removed afterward. No production records were affected.
 
-The complete automated suite passed 79 tests with zero failures. Service coverage was 100% for lines, branches and functions. Overall line coverage was 95.19%.
+The complete automated suite passed 85 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.22% for lines, 89.42% for branches and 94.06% for functions.
 
 ## 7. Known gaps, ranked by risk
 
-1. **HIGH — MCP reservation role check:** `SPEC.md` limits `reserve_event` to signed-in students, but the MCP server verifies only that `MCP_TOKEN` identifies an active session. It does not check the user's role, so an organizer session can invoke the tool. This is a direct authorization mismatch.
-2. **MEDIUM — Organizer event ownership policy:** Any organizer can edit an event; there is no per-event organizer ownership check. `SPEC.md` does not define whether organizers may edit each other's events, so the intended policy must be decided before adding a restriction.
-3. **MEDIUM — Origin validation:** Login and Google account linking accept a missing `Origin` header. Rejecting missing origins would make these checks stricter; current behavior is confirmed in source.
-4. **MEDIUM — Deployment reliability:** A deployment timed out for an unknown reason. This leaves availability risk unresolved; deployment logs and monitoring are needed to identify the cause.
-5. **MEDIUM — Security verification:** An independent full secrets-history scan and direct inspection of production cookie flags remain outstanding. Without these, historical exposure and deployed cookie behavior are not confirmed.
-6. **LOW — Live provider integrations:** Google OAuth and Gemini have not been verified using real provider credentials. This limits confidence in production integrations; automated tests use fake clients and manual event entry remains available.
-7. **LOW — Gemini model compatibility:** The repository configures `gemini-2.5-flash`. The deprecation and redirection claim below comes from external documentation and was not verified against repository code or by a live provider request; compatibility needs confirmation.
-8. **LOW — Free hosting limitations:** Render may suspend the application during inactivity, resulting in slower initial responses. This is a hosting-plan concern, not measured application behavior.
-9. **LOW — UI evidence:** Local Playwright screenshots now document mocked loading, empty, error, content, Gemini thinking, and fallback states in `docs/ui/`. They are simulated, not production screenshots, and browser-state tests cover only the events page. The 13 unticked UI items remain gaps: consistent spacing/type scales; 380/768/1280-pixel responsiveness; layout stability; the loading 100 ms target; action-success feedback; keyboard-only flow; visible focus; measured 4.5:1 contrast; screen-reader input labels; correct title and language; 44-pixel touch targets; suggestion-vs-fact labeling; and a dark-mode decision. Live screenshots of the states are also missing.
-10. **LOW — Load testing:** Behavior with a large number of simultaneous students has not been measured, so capacity under that load is unknown.
+The CE-01 reservation role gap has been addressed: the shared service rejects organizers, and HTTP/MCP regression tests cover the denial.
+
+1. **MEDIUM — Shared organizer privileges (intentional):** Organizers form a shared events management team, and any authenticated organizer may edit any event. This policy is documented in `SPEC.md` and verified by AC-20. The benefit is collaboration without per-event ownership bookkeeping; the security trade-off is that a compromised or misused organizer account can change any event, subject to normal validation and capacity rules.
+2. **MEDIUM — Origin validation:** Login and Google account linking accept a missing `Origin` header. Rejecting missing origins would make these checks stricter; current behavior is confirmed in source.
+3. **MEDIUM — Deployment reliability:** A deployment timed out for an unknown reason. This leaves availability risk unresolved; deployment logs and monitoring are needed to identify the cause.
+4. **MEDIUM — Security verification:** An independent full secrets-history scan and direct inspection of production cookie flags remain outstanding. Without these, historical exposure and deployed cookie behavior are not confirmed.
+5. **LOW — Live provider integrations:** Google OAuth and Gemini have not been verified using real provider credentials. This limits confidence in production integrations; automated tests use fake clients and manual event entry remains available.
+6. **LOW — Gemini model compatibility:** The repository configures `gemini-2.5-flash`. The deprecation and redirection claim below comes from external documentation and was not verified against repository code or by a live provider request; compatibility needs confirmation.
+7. **LOW — Free hosting limitations:** Render may suspend the application during inactivity, resulting in slower initial responses. This is a hosting-plan concern, not measured application behavior.
+8. **LOW — UI evidence:** Local Playwright screenshots now document mocked loading, empty, error, content, Gemini thinking, and fallback states in `docs/ui/`. They are simulated, not production screenshots, and browser-state tests cover only the events page. The 13 unticked UI items remain gaps: consistent spacing/type scales; 380/768/1280-pixel responsiveness; layout stability; the loading 100 ms target; action-success feedback; keyboard-only flow; visible focus; measured 4.5:1 contrast; screen-reader input labels; correct title and language; 44-pixel touch targets; suggestion-vs-fact labeling; and a dark-mode decision. Live screenshots of the states are also missing.
+9. **LOW — Load testing:** Behavior with a large number of simultaneous students has not been measured, so capacity under that load is unknown.
 
 How I checked: Compared the authorization and Origin behavior with `SPEC.md` and the route/MCP source, and reviewed the deployment history, automated tests, browser measurements and integration test results. The severity labels reflect the potential impact and the degree to which each concern is confirmed; external hosting and model claims remain unverified here.
 

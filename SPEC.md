@@ -90,6 +90,11 @@ I would keep the current implementation for now because it correctly prevents du
 - [AC-7] When a student signs in with Google and confirms ownership of their existing verified account, no duplicate account is created.
 - [AC-8] When the AI feature is unavailable, the organizer can enter the event description manually.
 
+### Organizer event management policy
+
+Organizers form a shared events management team. Any authenticated organizer may create events and edit any event, regardless of which organizer created it. Students cannot create or edit events. There is no per-event organizer ownership restriction.
+
+This shared access makes it easier for organizers to collaborate and cover one another's work. The trade-off is that a compromised or misused organizer account can change any event, not just events created by that person. Normal event validation and capacity rules still apply.
 
 ### Slice 1: sign-in and the upcoming events list
 - [AC-9] After completing the GitHub Codespaces private-port authentication gate, a visitor without a Club Events session who opens `/events` is redirected (`302`) to `/login`.
@@ -104,6 +109,7 @@ I would keep the current implementation for now because it correctly prevents du
 - [AC-17] Unauthenticated reservation and cancellation requests return 401 without database changes.
 - [AC-18] A nonexistent event or reservation returns 404.
 - [AC-19] A database failure returns 500 without partial changes.
+- [AC-20] Any authenticated organizer can edit an event created by another organizer, and the changes are saved.
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
@@ -123,6 +129,7 @@ I would keep the current implementation for now because it correctly prevents du
 | AC-17 | `test/reservationsApi.test.js`: “AC-17 unauthenticated reserve and cancel requests return 401 without changes” |
 | AC-18 | `test/reservationsApi.test.js`: “AC-18 nonexistent event or reservation returns 404” |
 | AC-19 | `test/reservationsApi.test.js`: “AC-19 database failure returns 500 without partial changes” |
+| AC-20 | `test/eventsManagementApi.test.js`: “AC-20 an organizer can edit an event created by another organizer” |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
