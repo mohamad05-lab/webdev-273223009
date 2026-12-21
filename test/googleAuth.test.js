@@ -109,6 +109,18 @@ async function confirmLink(cookie, password) {
   });
 }
 
+async function confirmLinkWithoutOrigin(cookie, password) {
+  return fetch(`${baseUrl}/auth/google/link`, {
+    method: 'POST',
+    headers: {
+      cookie,
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({ password }),
+    redirect: 'manual',
+  });
+}
+
 databaseTest('AC-7 a student confirms ownership to link Google without creating a duplicate account', async (context) => {
   const email = `ac7-${randomUUID()}@example.test`;
   const googleSubject = `google-${randomUUID()}`;
@@ -240,6 +252,47 @@ databaseTest('local password sign-in remains available alongside Google', async 
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), '/events');
   assert.ok(findCookie(response, 'club_session'));
+});
+
+databaseTest('CE-05 password sign-in without Origin is rejected before creating a session', async (context) => {
+  const email = `ce05-login-${randomUUID()}@example.test`;
+  const userId = await createUser(context, { email });
+  const response = await fetch(`${baseUrl}/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email, password: 'existing-password' }),
+    redirect: 'manual',
+  });
+
+  assert.equal(response.status, 403);
+  assert.equal(findCookie(response, 'club_session'), null);
+  const sessions = await pool.query(
+    'SELECT count(*)::integer AS count FROM sessions WHERE user_id = $1',
+    [userId],
+  );
+  assert.equal(sessions.rows[0].count, 0);
+});
+
+databaseTest('CE-05 Google account linking without Origin is rejected without linking the account', async (context) => {
+  const email = `ce05-link-${randomUUID()}@example.test`;
+  const googleSubject = `google-${randomUUID()}`;
+  const userId = await createUser(context, { email });
+  const { callback } = await beginGoogleSignIn({
+    sub: googleSubject,
+    email,
+    email_verified: true,
+  }, context);
+  const linkCookie = findCookie(callback, 'club_google_link');
+  assert.ok(linkCookie);
+
+  const response = await confirmLinkWithoutOrigin(linkCookie, 'existing-password');
+  assert.equal(response.status, 403);
+  assert.equal(findCookie(response, 'club_session'), null);
+  const linkedUser = await pool.query(
+    'SELECT google_subject FROM users WHERE id = $1',
+    [userId],
+  );
+  assert.equal(linkedUser.rows[0].google_subject, null);
 });
 
 databaseTest('Google OAuth callback rejects a mismatched state', async () => {
