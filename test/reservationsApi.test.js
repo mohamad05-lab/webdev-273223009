@@ -37,9 +37,14 @@ if (testDatabaseUrl) {
   });
 }
 
-async function createFixture(context, { capacity = 5, studentCount = 1 } = {}) {
+async function createFixture(
+  context,
+  { capacity = 5, studentCount = 1, includeOrganizer = false } = {},
+) {
   const eventId = randomUUID();
   const studentIds = Array.from({ length: studentCount }, () => randomUUID());
+  const organizerId = includeOrganizer ? randomUUID() : null;
+  const userIds = [...studentIds, ...(organizerId ? [organizerId] : [])];
   const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const tokens = new Map();
 
@@ -56,23 +61,31 @@ async function createFixture(context, { capacity = 5, studentCount = 1 } = {}) {
     [studentIds],
   );
 
-  for (const studentId of studentIds) {
+  if (organizerId) {
+    await pool.query(
+      `INSERT INTO users (id, email, password_hash, role)
+       VALUES ($1, $2, 'test-only-password-hash', 'organizer')`,
+      [organizerId, `organizer-${organizerId}@example.test`],
+    );
+  }
+
+  for (const userId of userIds) {
     const token = randomBytes(32).toString('base64url');
     const tokenHash = createHash('sha256').update(token).digest('hex');
     await pool.query(
       `INSERT INTO sessions (user_id, token_hash, expires_at)
        VALUES ($1, $2, now() + interval '1 hour')`,
-      [studentId, tokenHash],
+      [userId, tokenHash],
     );
-    tokens.set(studentId, token);
+    tokens.set(userId, token);
   }
 
   context.after(async () => {
     await pool.query('DELETE FROM events WHERE id = $1', [eventId]);
-    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [studentIds]);
+    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [userIds]);
   });
 
-  return { eventId, studentIds, tokens };
+  return { eventId, organizerId, studentIds, tokens };
 }
 
 async function request(path, { method = 'GET', token, origin = baseUrl } = {}) {
@@ -166,6 +179,23 @@ databaseTest('AC-12 reservation endpoint returns 201 and creates the reservation
   assert.equal(body.reservation.event_id, eventId);
   assert.equal(body.reservation.user_id, studentIds[0]);
   assert.equal(await countConfirmedReservations(eventId), 1);
+});
+
+databaseTest('an organizer cannot reserve an event through HTTP', async (context) => {
+  const { eventId, organizerId, tokens } = await createFixture(context, {
+    includeOrganizer: true,
+  });
+
+  const response = await request(`/api/events/${eventId}/reservations`, {
+    method: 'POST',
+    token: tokens.get(organizerId),
+  });
+  const confirmedReservations = await countConfirmedReservations(eventId);
+
+  assert.deepEqual(
+    { status: response.status, confirmedReservations },
+    { status: 403, confirmedReservations: 0 },
+  );
 });
 
 databaseTest('AC-13 full event reservation returns 409 and does not add a row', async (context) => {

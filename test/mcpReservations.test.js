@@ -16,9 +16,11 @@ if (testDatabaseUrl) {
 const { pool } = testDatabaseUrl ? require('../src/data/db') : { pool: null };
 const databaseTest = testDatabaseUrl ? test : test.skip;
 
-async function createFixture(context, { studentCount = 2 } = {}) {
+async function createFixture(context, { studentCount = 2, includeOrganizer = false } = {}) {
   const eventId = randomUUID();
   const studentIds = Array.from({ length: studentCount }, () => randomUUID());
+  const organizerId = includeOrganizer ? randomUUID() : null;
+  const userIds = [...studentIds, ...(organizerId ? [organizerId] : [])];
   const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const tokens = new Map();
 
@@ -35,23 +37,31 @@ async function createFixture(context, { studentCount = 2 } = {}) {
     [studentIds],
   );
 
-  for (const studentId of studentIds) {
+  if (organizerId) {
+    await pool.query(
+      `INSERT INTO users (id, email, password_hash, role)
+       VALUES ($1, $2, 'test-only-password-hash', 'organizer')`,
+      [organizerId, `organizer-${organizerId}@example.test`],
+    );
+  }
+
+  for (const userId of userIds) {
     const token = randomBytes(32).toString('base64url');
     const tokenHash = createHash('sha256').update(token).digest('hex');
     await pool.query(
       `INSERT INTO sessions (user_id, token_hash, expires_at)
        VALUES ($1, $2, now() + interval '1 hour')`,
-      [studentId, tokenHash],
+      [userId, tokenHash],
     );
-    tokens.set(studentId, token);
+    tokens.set(userId, token);
   }
 
   context.after(async () => {
     await pool.query('DELETE FROM events WHERE id = $1', [eventId]);
-    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [studentIds]);
+    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [userIds]);
   });
 
-  return { eventId, studentIds, tokens };
+  return { eventId, organizerId, studentIds, tokens };
 }
 
 function startMcpServer(token) {
@@ -206,4 +216,31 @@ databaseTest('MCP project tools reject callers without a valid session token', a
 
   assert.equal(response.result.isError, true);
   assert.match(response.result.content[0].text, /Authentication required/);
+});
+
+databaseTest('MCP reserve_event rejects organizers without creating a reservation', async (context) => {
+  const { eventId, organizerId, tokens } = await createFixture(context, {
+    includeOrganizer: true,
+  });
+  const client = startMcpServer(tokens.get(organizerId));
+  context.after(() => client.close());
+
+  const response = await client.request(rpc(1, 'tools/call', {
+    name: 'reserve_event',
+    arguments: { eventId },
+  }));
+  const stored = await pool.query(
+    `SELECT count(*)::integer AS count
+     FROM reservations
+     WHERE event_id = $1 AND status = 'confirmed'`,
+    [eventId],
+  );
+
+  assert.deepEqual(
+    {
+      isError: response.result.isError,
+      confirmedReservations: stored.rows[0].count,
+    },
+    { isError: true, confirmedReservations: 0 },
+  );
 });
