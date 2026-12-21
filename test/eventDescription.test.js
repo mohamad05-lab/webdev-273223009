@@ -146,3 +146,75 @@ test('AC-8 accepts a suggestion that matches a meaningful keyword without repeat
     fallback: false,
   });
 });
+
+const obviousPersonalDataInputs = [
+  {
+    description: 'an email address in the event title',
+    input: {
+      title: 'Contact organizer@example.test about Campus Board Game Night',
+      keywords: 'board games, pizza',
+    },
+  },
+  {
+    description: 'an email address in the keywords',
+    input: {
+      title: 'Campus Board Game Night',
+      keywords: 'board games, organizer@example.test',
+    },
+  },
+  {
+    description: 'a phone number in the event title',
+    input: {
+      title: 'Call +1 (202) 555-0143 about Campus Board Game Night',
+      keywords: 'board games, pizza',
+    },
+  },
+  {
+    description: 'a phone number in the keywords',
+    input: {
+      title: 'Campus Board Game Night',
+      keywords: 'board games, +1 (202) 555-0143',
+    },
+  },
+];
+
+for (const { description, input } of obviousPersonalDataInputs) {
+  test(`CE-03 rejects ${description} before calling Gemini`, async () => {
+    let providerCalled = false;
+    const service = createEventDescriptionService({
+      isConfigured: () => true,
+      suggestDescription: async ({ title, keywords }) => {
+        providerCalled = true;
+        return `${title} brings ${keywords} to a welcoming campus gathering for students.`;
+      },
+    });
+    let error = null;
+
+    try {
+      await service.suggestDescription(input);
+    } catch (caught) {
+      error = caught;
+    }
+
+    assert.deepEqual(
+      { providerCalled, errorCode: error?.code ?? null },
+      { providerCalled: false, errorCode: 'invalid_suggestion_input' },
+    );
+  });
+}
+
+test('CE-03 ordinary event titles and keywords remain accepted', async () => {
+  let receivedInput;
+  const service = createEventDescriptionService({
+    isConfigured: () => true,
+    suggestDescription: async (input) => {
+      receivedInput = input;
+      return validSuggestion;
+    },
+  });
+
+  const result = await service.suggestDescription(requestInput);
+
+  assert.deepEqual(receivedInput, requestInput);
+  assert.deepEqual(result, { suggestion: validSuggestion, fallback: false });
+});
