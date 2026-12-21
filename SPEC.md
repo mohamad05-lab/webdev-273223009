@@ -43,6 +43,8 @@ Club events.
 | `my_reservations` | Shows events that the signed-in student has reserved. | Reservation owner |
 | `reserve_event` | Reserves a place at an event if there are available places. | Signed-in students |
 
+The project MCP server is intended to run locally as a dedicated stdio process for one user. Each process uses one `MCP_TOKEN` session identity for all authenticated project-tool calls; it does not authenticate individual clients. Do not expose the process as a shared service or multiplex it among users. The server logs each raw incoming JSON-RPC request line to stderr, including tool arguments, so tool inputs may be retained in host or client logs. Do not include personal or sensitive information in MCP tool inputs. The checked-in Docker configuration excludes MCP from the HTTP app image; this does not establish which configuration or image is currently deployed by the live host.
+
 ## UI
 <!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
 - Stack: HTML, CSS and JavaScript.

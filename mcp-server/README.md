@@ -19,6 +19,14 @@ Your hand-written MCP server lives in this folder. Write it in any language you 
 
 The server also provides `list_events`, `my_reservations`, and `reserve_event`. These tools call the same services as the HTTP API. `MCP_TOKEN` must be an active Club Events session token; the server resolves the caller from that session, and tool arguments must not supply a user ID. The Exercise 1 lecture tools remain available.
 
+## Identity, local use, and request logging
+
+Run this MCP server locally as a dedicated stdio process for one user. One process has one `MCP_TOKEN` session identity, which is used for every authenticated project-tool call; the server does not authenticate individual MCP clients. Do not expose the process as a shared service or multiplex users through it. Give each user a separate process configured with that user's session identity.
+
+The server logs each raw incoming JSON-RPC request line to stderr, including tool arguments. An MCP host or client may retain stderr output, so do not include personal or sensitive information in tool inputs.
+
+The checked-in production Docker configuration excludes `mcp-server/` and starts the HTTP application. This establishes what an image built from the repository's `Dockerfile` contains, but does not verify Render's live dashboard settings or the contents of a deployed image.
+
 ## Where this goes next
 
 Do not throw this folder away after Exercise 1. From Exercise 3 it becomes **your project's own MCP server**: the same protocol loop, with the tools rewired from `lectures.json` to your real data. Its tools call exactly the same service functions your HTTP routes call, so a tool obeys the same rules an API request does, and it carries a user (the `MCP_TOKEN` in `.env.example`) so it may do what that person may do and no more.
