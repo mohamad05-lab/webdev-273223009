@@ -14,7 +14,7 @@ the text is readable, and nothing jumps around while it loads.
 - [ ] **One spacing scale and one type scale.** Sizes come from a small set of design tokens, not from numbers typed where they were needed.
   - how I checked:
 - [ ] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
-  - how I checked:
+  - how I checked: Ran `node --test test/events.browser.test.js`. The local Playwright test checked the login and events pages at exactly 380, 768 and 1280 CSS pixels, with a synthetic long event title; neither document nor body overflowed horizontally. It did not measure visual overlap, so the complete item remains unticked. Network requests to other origins were blocked.
 - [ ] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
   - how I checked:
 
@@ -35,10 +35,10 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 
 - [ ] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
   - how I checked:
-- [ ] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
-  - how I checked:
+- [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
+  - how I checked: The local Playwright sign-out test reached the button with Tab and verified `:focus-visible`, a non-none outline at least 2 pixels wide, and a 44-by-44-pixel minimum target.
 - [ ] **Text contrast is at least 4.5:1.** Name the tool you measured with.
-  - how I checked:
+  - how I checked: The affected events subtitle was measured in Chromium by the WCAG relative-luminance contrast-ratio method, including sRGB linearization and alpha-compositing the first patterned-background gradient stop. Its computed colors were `rgb(75, 91, 82)` on `rgb(224, 233, 225)`, a measured 5.80:1 (6.34:1 against the base background). This fixes the measured subtitle; a full audit of every text/background pairing remains outstanding, so the overall item stays unticked.
 - [ ] **Every input has a label** a screen reader reads, not just placeholder text.
   - how I checked:
 - [ ] **The page has a correct `<title>` and `lang`.**
@@ -66,6 +66,8 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
      thinking and failing. A link to them is enough; they do not have to be in the repo. -->
 
 The following screenshots were captured locally with Playwright against the local events page. API responses were mocked, and browser requests to other origins were blocked. These images are **simulated evidence**, not screenshots of the production site.
+
+**Sign-out interaction evidence:** The browser test submitted the native sign-out form using Enter after keyboard focus, followed the mocked local POST redirect, and verified the visible “You have signed out.” message. A separate isolated-PostgreSQL integration test verified the real route invalidates the session and clears its cookie. Both tests used only local resources and synthetic accounts.
 
 ![Simulated loading state, captured locally with a pending mocked API response](./ui/events-loading-simulated.png)
 ![Simulated empty state, captured locally with a mocked empty API response](./ui/events-empty-simulated.png)

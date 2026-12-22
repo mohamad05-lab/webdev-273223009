@@ -4,6 +4,7 @@ const { randomBytes, timingSafeEqual } = require('node:crypto');
 const authService = require('../services/authService');
 const googleOAuthClient = require('../services/googleOAuthClient');
 const { SESSION_COOKIE } = require('../middleware/authentication');
+const { requireSameOrigin } = require('../middleware/csrfProtection');
 
 const LOGIN_PAGE = path.join(__dirname, '../../public/login.html');
 const GOOGLE_STATE_COOKIE = 'club_google_state';
@@ -90,6 +91,20 @@ function createAuthRouter(service = authService, google = googleOAuthClient) {
       next(error);
     }
   });
+
+  router.post(
+    '/logout',
+    requireSameOrigin,
+    async (req, res, next) => {
+      try {
+        await service.signOut(readCookie(req, SESSION_COOKIE));
+        res.clearCookie(SESSION_COOKIE, cookieOptions(req, '/'));
+        return res.redirect(303, '/login?signed_out=1');
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
 
   router.get('/auth/google', (req, res, next) => {
     if (!google.isConfigured()) return res.sendStatus(503);

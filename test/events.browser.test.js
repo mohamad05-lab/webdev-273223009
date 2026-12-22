@@ -7,15 +7,18 @@ const { chromium } = require('playwright');
 
 const publicDirectory = path.join(__dirname, '..', 'public');
 const staticFiles = new Map([
+  ['/login', ['login.html', 'text/html; charset=utf-8']],
   ['/events', ['events.html', 'text/html; charset=utf-8']],
   ['/assets/app.css', ['assets/app.css', 'text/css; charset=utf-8']],
   ['/assets/events.js', ['assets/events.js', 'text/javascript; charset=utf-8']],
+  ['/assets/login.js', ['assets/login.js', 'text/javascript; charset=utf-8']],
 ]);
 
 let apiScenario;
 let browser;
 let origin;
 let server;
+let logoutPostCount = 0;
 
 function respondWithJson(response, status, payload) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -24,6 +27,12 @@ function respondWithJson(response, status, payload) {
 
 async function handleRequest(request, response) {
   const { pathname } = new URL(request.url, 'http://127.0.0.1');
+  if (request.method === 'POST' && pathname === '/logout') {
+    logoutPostCount += 1;
+    response.writeHead(303, { Location: '/login?signed_out=1' }).end();
+    return;
+  }
+
   if (request.method !== 'GET') {
     response.writeHead(405).end();
     return;
@@ -53,8 +62,8 @@ async function handleRequest(request, response) {
   response.end(await readFile(path.join(publicDirectory, fileName)));
 }
 
-async function openEventsPage() {
-  const context = await browser.newContext();
+async function openEventsPage(pagePath = '/events', viewport) {
+  const context = await browser.newContext(viewport ? { viewport } : {});
   const externalRequests = [];
   await context.route('**/*', (route) => {
     const requestUrl = new URL(route.request().url());
@@ -67,8 +76,21 @@ async function openEventsPage() {
   });
 
   const page = await context.newPage();
-  await page.goto(`${origin}/events`);
+  await page.goto(`${origin}${pagePath}`);
   return { context, externalRequests, page };
+}
+
+async function assertNoHorizontalOverflow(page, width) {
+  const metrics = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    clientWidth: document.documentElement.clientWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    bodyWidth: document.body.scrollWidth,
+  }));
+  assert.equal(metrics.viewport, width);
+  assert.equal(metrics.clientWidth, width);
+  assert.ok(metrics.documentWidth <= width, `Document overflows at ${width}px: ${JSON.stringify(metrics)}`);
+  assert.ok(metrics.bodyWidth <= width, `Body overflows at ${width}px: ${JSON.stringify(metrics)}`);
 }
 
 async function assertVisibleButtonsMeetTouchTarget(page) {
@@ -85,6 +107,65 @@ async function assertVisibleButtonsMeetTouchTarget(page) {
     [],
     `Visible buttons must be at least 44px wide and high: ${JSON.stringify(buttonSizes)}`,
   );
+}
+
+async function measureSubtitleContrast(page) {
+  return page.locator('.section-heading p').evaluate((element) => {
+    const parse = (value) => {
+      const channels = value.match(/[\d.]+/g)?.map(Number) ?? [];
+      if (channels.length < 3) return null;
+      return {
+        r: channels[0],
+        g: channels[1],
+        b: channels[2],
+        a: channels.length > 3 ? channels[3] : 1,
+      };
+    };
+    const composite = (foreground, background) => ({
+      r: foreground.r * foreground.a + background.r * (1 - foreground.a),
+      g: foreground.g * foreground.a + background.g * (1 - foreground.a),
+      b: foreground.b * foreground.a + background.b * (1 - foreground.a),
+      a: 1,
+    });
+    const linear = (channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (color) => (
+      0.2126 * linear(color.r) +
+      0.7152 * linear(color.g) +
+      0.0722 * linear(color.b)
+    );
+    const ratio = (first, second) => {
+      const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    };
+
+    const foreground = parse(getComputedStyle(element).color);
+    const baseBackground = parse(getComputedStyle(document.body).backgroundColor);
+    const gradient = getComputedStyle(document.body).backgroundImage;
+    const overlayMatch = gradient.match(
+      /rgba\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\s*\)/,
+    );
+    if (!foreground || !baseBackground || !overlayMatch) {
+      throw new Error('Could not read the text or patterned background colors.');
+    }
+
+    const overlay = {
+      r: Number(overlayMatch[1]),
+      g: Number(overlayMatch[2]),
+      b: Number(overlayMatch[3]),
+      a: Number(overlayMatch[4]),
+    };
+    const patternedBackground = composite(overlay, baseBackground);
+    return {
+      textColor: getComputedStyle(element).color,
+      baseBackground: getComputedStyle(document.body).backgroundColor,
+      patternedBackground: `rgb(${Math.round(patternedBackground.r)}, ${Math.round(patternedBackground.g)}, ${Math.round(patternedBackground.b)})`,
+      baseRatio: ratio(foreground, baseBackground),
+      patternedRatio: ratio(foreground, patternedBackground),
+    };
+  });
 }
 
 before(async () => {
@@ -210,7 +291,10 @@ test('organizer event cards do not show the reserve control', async () => {
 
   const { context, externalRequests, page } = await openEventsPage();
   try {
-    await page.locator('#events-list .event-card').waitFor();
+    await page.waitForFunction(
+      () => document.querySelector('#events-state').dataset.state === 'success',
+    );
+    await page.locator('#events-list .event-card:not(.event-skeleton)').waitFor();
     assert.equal(await page.locator('button[data-action="reserve"]').count(), 0);
     assert.equal(await page.locator('[data-edit-event-id]').count(), 1);
     assert.equal(
@@ -325,6 +409,136 @@ test('organizer suggestion UI explains privacy validation and keeps manual entry
     );
     assert.equal(await page.locator('#event-description').inputValue(), manualDescription);
     assert.equal(await page.locator('#event-save').isEnabled(), true);
+    assert.deepEqual(externalRequests, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('login and events pages have no horizontal overflow at the required widths', async () => {
+  for (const width of [380, 768, 1280]) {
+    const viewport = { width, height: 900 };
+    const login = await openEventsPage('/login', viewport);
+    try {
+      await assertNoHorizontalOverflow(login.page, width);
+    } finally {
+      await login.context.close();
+    }
+
+    apiScenario = {
+      kind: 'response',
+      payload: {
+        canManageEvents: true,
+        events: [{
+          id: `responsive-${width}`,
+          title: `Synthetic responsive event ${'x'.repeat(90)}`,
+          description: 'Synthetic event description for responsive layout verification.',
+          date: '2027-01-01T18:00:00.000Z',
+          capacity: 10,
+          availablePlaces: 5,
+          reservationId: null,
+        }],
+      },
+      requestCount: 0,
+      status: 200,
+    };
+    const events = await openEventsPage('/events', viewport);
+    try {
+      await events.page.waitForFunction(
+        () => document.querySelector('#events-state').dataset.state === 'success',
+      );
+      await assertNoHorizontalOverflow(events.page, width);
+    } finally {
+      await events.context.close();
+    }
+  }
+});
+
+test('events subtitle meets WCAG 4.5:1 contrast on the patterned background', async (t) => {
+  apiScenario = {
+    kind: 'response',
+    payload: { events: [], canManageEvents: false },
+    requestCount: 0,
+    status: 200,
+  };
+  const { context, page } = await openEventsPage('/events', { width: 380, height: 900 });
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#events-state').dataset.state === 'empty',
+    );
+    const contrast = await measureSubtitleContrast(page);
+    assert.ok(contrast.baseRatio >= 4.5, `Base background contrast was ${contrast.baseRatio}:1`);
+    assert.ok(
+      contrast.patternedRatio >= 4.5,
+      `Patterned background contrast was ${contrast.patternedRatio}:1`,
+    );
+    t.diagnostic(
+      `WCAG relative-luminance contrast: ${contrast.textColor} on ${contrast.patternedBackground} is ${contrast.patternedRatio.toFixed(2)}:1 (base background ${contrast.baseRatio.toFixed(2)}:1).`,
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test('sign-out is keyboard accessible and returns to the login page', async () => {
+  apiScenario = {
+    kind: 'response',
+    payload: {
+      canManageEvents: false,
+      events: [{
+        id: 'keyboard-sign-out-event',
+        title: 'Synthetic keyboard event',
+        date: '2027-01-01T18:00:00.000Z',
+        capacity: 5,
+        availablePlaces: 4,
+        reservationId: null,
+      }],
+    },
+    requestCount: 0,
+    status: 200,
+  };
+  logoutPostCount = 0;
+  const { context, externalRequests, page } = await openEventsPage(
+    '/events',
+    { width: 380, height: 900 },
+  );
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#events-state').dataset.state === 'success',
+    );
+    let signOutButtonFocused = false;
+    for (let index = 0; index < 8; index += 1) {
+      await page.keyboard.press('Tab');
+      signOutButtonFocused = await page.evaluate(() => {
+        const element = document.activeElement;
+        return element.matches('form[action="/logout"] button');
+      });
+      if (signOutButtonFocused) break;
+    }
+    assert.equal(signOutButtonFocused, true, 'Tab should reach the Sign out button');
+
+    const focus = await page.locator('form[action="/logout"] button').evaluate((button) => {
+      const style = getComputedStyle(button);
+      const rect = button.getBoundingClientRect();
+      return {
+        focusVisible: button.matches(':focus-visible'),
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+    assert.equal(focus.focusVisible, true);
+    assert.notEqual(focus.outlineStyle, 'none');
+    assert.ok(Number.parseFloat(focus.outlineWidth) >= 2);
+    assert.ok(focus.width >= 44 && focus.height >= 44);
+
+    await Promise.all([
+      page.waitForURL(`${origin}/login?signed_out=1`),
+      page.keyboard.press('Enter'),
+    ]);
+    assert.equal(await page.locator('#sign-out-message').isVisible(), true);
+    assert.equal(logoutPostCount, 1);
     assert.deepEqual(externalRequests, []);
   } finally {
     await context.close();

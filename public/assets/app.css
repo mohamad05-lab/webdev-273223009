@@ -116,6 +116,12 @@ button:hover {
   font-size: 14px;
 }
 
+.form-success {
+  margin: 0 0 16px;
+  color: #28664f;
+  font-size: 14px;
+}
+
 .auth-divider {
   display: flex;
   align-items: center;
@@ -372,6 +378,8 @@ button:hover {
 .events-header nav {
   display: flex;
   align-self: stretch;
+  align-items: center;
+  gap: 8px;
 }
 
 .nav-link {
@@ -384,6 +392,26 @@ button:hover {
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.sign-out-form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.sign-out-button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #1c5b48;
+  background: #fff;
+  color: #1c5b48;
+  font-size: 14px;
+}
+
+.sign-out-button:hover {
+  background: #f0f4ef;
 }
 
 .brand:focus-visible,
@@ -434,7 +462,7 @@ button:hover {
 
 .section-heading p {
   margin: 0;
-  color: #64746c;
+  color: #4b5b52;
   font-size: 13px;
 }
 

@@ -121,6 +121,18 @@ async function confirmLinkWithoutOrigin(cookie, password) {
   });
 }
 
+async function passwordSignIn(email, password = 'existing-password') {
+  return fetch(`${baseUrl}/login`, {
+    method: 'POST',
+    headers: {
+      origin: baseUrl,
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({ email, password }),
+    redirect: 'manual',
+  });
+}
+
 databaseTest('AC-7 a student confirms ownership to link Google without creating a duplicate account', async (context) => {
   const email = `ac7-${randomUUID()}@example.test`;
   const googleSubject = `google-${randomUUID()}`;
@@ -308,4 +320,53 @@ databaseTest('Google OAuth callback rejects a mismatched state', async () => {
 
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), '/login?google_error=invalid');
+});
+
+databaseTest('sign-out invalidates the session and clears its cookie', async (context) => {
+  const email = `logout-${randomUUID()}@example.test`;
+  await createUser(context, { email });
+  const signedIn = await passwordSignIn(email);
+  const sessionCookie = findCookie(signedIn, 'club_session');
+  assert.ok(sessionCookie);
+  const token = sessionCookie.slice('club_session='.length);
+  assert.ok(await authService.findSessionUser(token));
+
+  const response = await fetch(`${baseUrl}/logout`, {
+    method: 'POST',
+    headers: { cookie: sessionCookie, origin: baseUrl },
+    redirect: 'manual',
+  });
+  const clearedCookie = response.headers.getSetCookie()
+    .find((cookie) => cookie.startsWith('club_session='));
+
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/login?signed_out=1');
+  assert.ok(clearedCookie);
+  assert.match(clearedCookie, /^club_session=;/);
+  assert.match(clearedCookie, /Path=\//i);
+  assert.match(clearedCookie, /Expires=Thu, 01 Jan 1970/i);
+  assert.match(clearedCookie, /HttpOnly/i);
+  assert.match(clearedCookie, /SameSite=Lax/i);
+  assert.equal(await authService.findSessionUser(token), null);
+});
+
+databaseTest('sign-out without a same-origin header leaves the session active', async (context) => {
+  const email = `logout-origin-${randomUUID()}@example.test`;
+  await createUser(context, { email });
+  const signedIn = await passwordSignIn(email);
+  const sessionCookie = findCookie(signedIn, 'club_session');
+  assert.ok(sessionCookie);
+  const token = sessionCookie.slice('club_session='.length);
+
+  const response = await fetch(`${baseUrl}/logout`, {
+    method: 'POST',
+    headers: { cookie: sessionCookie },
+    redirect: 'manual',
+  });
+
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.getSetCookie().some((cookie) => (
+    cookie.startsWith('club_session=')
+  )), false);
+  assert.ok(await authService.findSessionUser(token));
 });

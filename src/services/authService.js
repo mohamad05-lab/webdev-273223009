@@ -102,9 +102,15 @@ async function findSessionUser(token) {
   return sessions.findActiveSession(hashToken(token));
 }
 
+async function signOut(token) {
+  if (typeof token !== 'string' || !SESSION_TOKEN_PATTERN.test(token)) return;
+  await sessions.deleteSession(hashToken(token));
+}
+
 module.exports = {
   confirmGoogleLink,
   findSessionUser,
+  signOut,
   signIn,
   signInWithGoogle,
 };

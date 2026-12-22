@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
+const { createHash, randomBytes } = require('node:crypto');
 const test = require('node:test');
 const users = require('../src/data/users');
+const sessions = require('../src/data/sessions');
 const authService = require('../src/services/authService');
 
 test('sign-in rejects invalid inputs before querying users', async () => {
@@ -91,7 +93,7 @@ test('Google link confirmation rejects an authenticated user who does not own th
 
 test('session lookup rejects malformed tokens before querying sessions', async (context) => {
   const findActiveSession = context.mock.method(
-    require('../src/data/sessions'),
+    sessions,
     'findActiveSession',
     async () => {
       throw new Error('Malformed tokens must not reach the session store.');
@@ -101,4 +103,24 @@ test('session lookup rejects malformed tokens before querying sessions', async (
   assert.equal(await authService.findSessionUser(undefined), null);
   assert.equal(await authService.findSessionUser('not-a-session-token'), null);
   assert.equal(findActiveSession.mock.calls.length, 0);
+});
+
+test('sign-out ignores malformed tokens without accessing the session store', async (context) => {
+  const deleteSession = context.mock.method(sessions, 'deleteSession', async () => {});
+
+  await authService.signOut(undefined);
+  await authService.signOut('not-a-session-token');
+
+  assert.equal(deleteSession.mock.calls.length, 0);
+});
+
+test('sign-out deletes a session by its token hash', async (context) => {
+  const deleteSession = context.mock.method(sessions, 'deleteSession', async () => {});
+  const token = randomBytes(32).toString('base64url');
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+
+  await authService.signOut(token);
+
+  assert.equal(deleteSession.mock.calls.length, 1);
+  assert.equal(deleteSession.mock.calls[0].arguments[0], tokenHash);
 });

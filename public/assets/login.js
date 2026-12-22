@@ -2,9 +2,14 @@ const params = new URLSearchParams(window.location.search);
 const errorMessage = document.querySelector('#login-error');
 const googleErrorMessage = document.querySelector('#google-error');
 const googleLinkConfirmation = document.querySelector('#google-link-confirmation');
+const signOutMessage = document.querySelector('#sign-out-message');
 
 if (params.has('error') && errorMessage) {
   errorMessage.hidden = false;
+}
+
+if (params.has('signed_out') && signOutMessage) {
+  signOutMessage.hidden = false;
 }
 
 if (params.has('google_link') && googleLinkConfirmation) {

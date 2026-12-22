@@ -23,4 +23,8 @@ async function findActiveSession(tokenHash) {
   return result.rows[0] ?? null;
 }
 
-module.exports = { createSession, findActiveSession };
+async function deleteSession(tokenHash) {
+  await pool.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
+}
+
+module.exports = { createSession, deleteSession, findActiveSession };
