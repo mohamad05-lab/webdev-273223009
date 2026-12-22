@@ -44,13 +44,16 @@
 - Tests verify reservation capacity, duplicate prevention, user permissions and authentication.
 - All four GitHub Actions jobs passed.
 - Render successfully deployed the application.
-- I manually verified organizer login, the events list and available places on the live website.- I manually verified secure sign-out and signing back in on the live website.
+- I manually verified organizer login, the events list and available places on the live website.
+- I manually verified secure sign-out and signing back in on the live website.
+- I successfully tested live Google sign-in and account linking.
+- I verified student reservations, reservation persistence after signing out, and cancellation on the deployed website.
 - High test coverage does not guarantee that the application has no bugs.
 
 ## What is wrong with it
 
 <!-- List your gaps before the committee does. Ranked by risk, from READINESS.md. -->
-- Google login and Gemini have been tested with mocked providers, but live integration remains unverified.
+- Live Google sign-in and account linking have been verified in Testing mode. Live Gemini integration remains unverified.
 - All organizers can edit any event, which creates a security trade-off.
 - Personal information filtering cannot detect every type of sensitive information.
 - Some UI accessibility checks remain incomplete.

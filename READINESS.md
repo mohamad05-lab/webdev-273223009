@@ -1,7 +1,7 @@
 # Exercise 4 — Production Readiness
 
 Project: Club Events
-Date: December 20, 2026
+Date: December 22, 2026
 
 This report documents the tests performed during Exercise 4. AI assistance was used to organize and draft the report from observed results.
 
@@ -32,7 +32,7 @@ How I checked:
 | MCP_TOKEN | Active Club Events session used by authenticated MCP project tools | Local environment | Yes |
 | CODESPACE_NAME | Enables the Codespaces localhost origin fallback | GitHub Codespaces | No |
 
-Google and Gemini credentials are not configured in production. Their absence does not prevent normal password authentication or manual event creation.
+Google OAuth is configured in Testing mode; access is limited to configured test users and should not be treated as generally available. Successful live OAuth checks are recorded in Section 6. Gemini credentials are not configured in production, and manual event creation remains available.
 
 `MCP_TOKEN` is a regular Club Events session token, not a separately scoped MCP token. It is only needed when using the MCP project tools. `CODESPACE_NAME` is optional and is supplied by Codespaces.
 
@@ -109,7 +109,9 @@ How I checked: Ran the AC-16 ownership test against an isolated PostgreSQL datab
 
 The temporary database was removed afterward. No production records were affected.
 
-CE-05 verification: login and Google account-link POSTs without an Origin header returned HTTP 403. Same-origin password sign-in and account linking, and the Google OAuth callback flow, remained functional in tests using synthetic accounts and a mocked Google client. No live Google requests were made.
+CE-05 verification: login and Google account-link POSTs without an Origin header returned HTTP 403. Same-origin password sign-in and account linking, and the Google OAuth callback flow, remained functional in automated tests using synthetic accounts and a mocked Google client; those tests made no live Google requests.
+
+**Owner-reported live checks (December 22, 2026):** Google OAuth is in Testing mode. A live Google sign-in succeeded, an existing account was successfully linked, and a returning Google user signed in successfully. A student reservation was created, confirmed to remain recorded after sign-out, and its cancellation was verified. An organizer also successfully completed live sign-out and subsequent sign-in checks. No email addresses, passwords, tokens, or other credentials are recorded here. These manual checks do not establish Google OAuth availability to users outside the configured Testing-mode allowlist.
 
 CE-07 verification: a Playwright browser test measured the rendered width and height of visible student and organizer event buttons at a 375-pixel viewport, including organizer edit mode. The reservation, edit, and suggestion buttons now meet the documented 44-pixel minimum.
 
@@ -117,7 +119,7 @@ Sign-out verification: the new keyboard-accessible sign-out control was reached 
 
 Contrast verification: the affected events subtitle now measures 5.80:1 against the patterned background and 6.34:1 against its base background using the WCAG relative-luminance method in Chromium. This confirms the corrected subtitle only; a full audit of every text/background pairing remains outstanding.
 
-Latest validation ran against an ephemeral PostgreSQL 17 test database bound only to `127.0.0.1`; `DATABASE_URL` and `TEST_DATABASE_URL` were explicitly set to that database. No Neon database or live Google/Gemini provider was used. The complete automated suite passed 101 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.23% for lines, 90.21% for branches and 94.29% for functions.
+Latest automated validation ran against an ephemeral PostgreSQL 17 test database bound only to `127.0.0.1`; `DATABASE_URL` and `TEST_DATABASE_URL` were explicitly set to that database. No Neon database or live Google/Gemini provider was used by these automated tests. Separate owner-reported live Google OAuth checks are listed above. The complete automated suite passed 101 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.23% for lines, 90.21% for branches and 94.29% for functions.
 
 ## 7. Known gaps, ranked by risk
 
@@ -127,7 +129,7 @@ The CE-01 reservation role gap has been addressed: the shared service rejects or
 2. **LOW — Origin compatibility limitation:** Login and Google account-link POSTs require an `Origin` matching the request origin or configured `PUBLIC_BASE_URL`; missing or mismatched values receive 403. Clients or proxies that omit, strip or rewrite Origin cannot use these POST routes unless their forwarded host/protocol and public base URL are configured consistently. The Google OAuth callback remains a state-and-cookie-checked GET and is unaffected.
 3. **MEDIUM — Deployment reliability:** A deployment timed out for an unknown reason. This leaves availability risk unresolved; deployment logs and monitoring are needed to identify the cause.
 4. **MEDIUM — Security verification:** An independent full secrets-history scan and direct inspection of production cookie flags remain outstanding. Without these, historical exposure and deployed cookie behavior are not confirmed.
-5. **LOW — Live provider integrations:** Google OAuth and Gemini have not been verified using real provider credentials. This limits confidence in production integrations; automated tests use fake clients and manual event entry remains available.
+5. **LOW — Provider limitations:** Live Google sign-in, account linking, and returning-user login were successfully checked, but Google OAuth remains in Testing mode and is not verified for general availability outside its test-user allowlist. Live Gemini operation remains unverified; automated tests use fake clients, and manual event entry remains available.
 6. **LOW — Gemini model compatibility:** The repository configures `gemini-2.5-flash`. The deprecation and redirection claim below comes from external documentation and was not verified against repository code or by a live provider request; compatibility needs confirmation.
 7. **LOW — Free hosting limitations:** Render may suspend the application during inactivity, resulting in slower initial responses. This is a hosting-plan concern, not measured application behavior.
 8. **LOW — UI evidence:** Local Playwright screenshots document mocked loading, empty, error, content, Gemini thinking, and fallback states in `docs/ui/`. They are simulated, not production screenshots, and browser-state tests cover only the events page. Local tests now verify no horizontal overflow on login/events at 380/768/1280 pixels, visible keyboard focus for sign-out, and 5.80:1 contrast for the previously affected events subtitle. Visual overlap at the tested widths has not been checked. The 11 remaining unticked UI items are consistent spacing/type scales; responsive visual-overlap checks; layout stability; the loading 100 ms target; action-success feedback; the full keyboard-only sign-in/reserve/sign-out flow; a complete text-contrast audit; screen-reader input labels; correct title and language; suggestion-vs-fact labeling; and a dark-mode decision. Live screenshots of the states are also missing.
