@@ -43,8 +43,8 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
   - how I checked:
 - [ ] **The page has a correct `<title>` and `lang`.**
   - how I checked:
-- [ ] **Touch targets are at least 44 pixels.**
-  - how I checked:
+- [x] **Touch targets are at least 44 pixels.**
+  - how I checked: `test/events.browser.test.js` measures the rendered width and height of visible student and organizer event buttons at a 375-pixel viewport, including the edit-mode cancel button.
 
 ## The model feature
 

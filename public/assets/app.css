@@ -256,7 +256,7 @@ button:hover {
 }
 
 .suggestion-button {
-  min-height: 40px;
+  min-height: 44px;
   justify-self: start;
   margin: 0;
   padding: 0 14px;
@@ -603,7 +603,7 @@ button:hover {
 }
 
 .reservation-button {
-  min-height: 40px;
+  min-height: 44px;
   margin: 0;
   padding: 0 12px;
   border: 1px solid #1c5b48;
@@ -622,7 +622,7 @@ button:hover {
 }
 
 .event-edit-button {
-  min-height: 40px;
+  min-height: 44px;
   margin: 0;
   padding: 0 12px;
   border: 1px solid #9eaaa0;

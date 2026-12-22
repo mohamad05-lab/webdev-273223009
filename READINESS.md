@@ -111,7 +111,9 @@ The temporary database was removed afterward. No production records were affecte
 
 CE-05 verification: login and Google account-link POSTs without an Origin header returned HTTP 403. Same-origin password sign-in and account linking, and the Google OAuth callback flow, remained functional in tests using synthetic accounts and a mocked Google client. No live Google requests were made.
 
-The complete automated suite passed 93 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.29% for lines, 90.22% for branches and 94.12% for functions.
+CE-07 verification: a Playwright browser test measured the rendered width and height of visible student and organizer event buttons at a 375-pixel viewport, including organizer edit mode. The reservation, edit, and suggestion buttons now meet the documented 44-pixel minimum.
+
+The complete automated suite passed 94 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.29% for lines, 90.22% for branches and 94.12% for functions.
 
 ## 7. Known gaps, ranked by risk
 
@@ -124,7 +126,7 @@ The CE-01 reservation role gap has been addressed: the shared service rejects or
 5. **LOW — Live provider integrations:** Google OAuth and Gemini have not been verified using real provider credentials. This limits confidence in production integrations; automated tests use fake clients and manual event entry remains available.
 6. **LOW — Gemini model compatibility:** The repository configures `gemini-2.5-flash`. The deprecation and redirection claim below comes from external documentation and was not verified against repository code or by a live provider request; compatibility needs confirmation.
 7. **LOW — Free hosting limitations:** Render may suspend the application during inactivity, resulting in slower initial responses. This is a hosting-plan concern, not measured application behavior.
-8. **LOW — UI evidence:** Local Playwright screenshots now document mocked loading, empty, error, content, Gemini thinking, and fallback states in `docs/ui/`. They are simulated, not production screenshots, and browser-state tests cover only the events page. The 13 unticked UI items remain gaps: consistent spacing/type scales; 380/768/1280-pixel responsiveness; layout stability; the loading 100 ms target; action-success feedback; keyboard-only flow; visible focus; measured 4.5:1 contrast; screen-reader input labels; correct title and language; 44-pixel touch targets; suggestion-vs-fact labeling; and a dark-mode decision. Live screenshots of the states are also missing.
+8. **LOW — UI evidence:** Local Playwright screenshots now document mocked loading, empty, error, content, Gemini thinking, and fallback states in `docs/ui/`. They are simulated, not production screenshots, and browser-state tests cover only the events page. The 12 unticked UI items remain gaps: consistent spacing/type scales; 380/768/1280-pixel responsiveness; layout stability; the loading 100 ms target; action-success feedback; keyboard-only flow; visible focus; measured 4.5:1 contrast; screen-reader input labels; correct title and language; suggestion-vs-fact labeling; and a dark-mode decision. Live screenshots of the states are also missing.
 9. **LOW — Load testing:** Behavior with a large number of simultaneous students has not been measured, so capacity under that load is unknown.
 
 How I checked: Compared the authorization and Origin behavior with `SPEC.md` and the route/MCP source, and reviewed the deployment history, automated tests, browser measurements and integration test results. The severity labels reflect the potential impact and the degree to which each concern is confirmed; external hosting and model claims remain unverified here.

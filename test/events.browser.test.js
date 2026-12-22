@@ -71,6 +71,22 @@ async function openEventsPage() {
   return { context, externalRequests, page };
 }
 
+async function assertVisibleButtonsMeetTouchTarget(page) {
+  const buttonSizes = await page.locator('button:visible').evaluateAll((buttons) => (
+    buttons.map((button) => ({
+      label: button.textContent.trim(),
+      width: button.getBoundingClientRect().width,
+      height: button.getBoundingClientRect().height,
+    }))
+  ));
+  const undersizedButtons = buttonSizes.filter(({ width, height }) => width < 44 || height < 44);
+  assert.deepEqual(
+    undersizedButtons,
+    [],
+    `Visible buttons must be at least 44px wide and high: ${JSON.stringify(buttonSizes)}`,
+  );
+}
+
 before(async () => {
   server = createServer((request, response) => {
     handleRequest(request, response).catch(() => {
@@ -204,6 +220,65 @@ test('organizer event cards do not show the reserve control', async () => {
     assert.deepEqual(externalRequests, []);
   } finally {
     await context.close();
+  }
+});
+
+test('student and organizer event buttons meet the 44px touch-target minimum', async () => {
+  apiScenario = {
+    kind: 'response',
+    payload: {
+      canManageEvents: false,
+      events: [{
+        id: 'student-touch-target-event',
+        title: 'Student event',
+        date: '2027-01-01T18:00:00.000Z',
+        capacity: 5,
+        availablePlaces: 5,
+        reservationId: null,
+      }],
+    },
+    requestCount: 0,
+    status: 200,
+  };
+
+  const studentPage = await openEventsPage();
+  try {
+    await studentPage.page.setViewportSize({ width: 375, height: 812 });
+    await studentPage.page.locator('.reservation-button').waitFor();
+    await assertVisibleButtonsMeetTouchTarget(studentPage.page);
+  } finally {
+    await studentPage.context.close();
+  }
+
+  apiScenario = {
+    kind: 'response',
+    payload: {
+      canManageEvents: true,
+      events: [{
+        id: 'organizer-touch-target-event',
+        title: 'Organizer event',
+        date: '2027-01-01T18:00:00.000Z',
+        capacity: 5,
+        availablePlaces: 5,
+        reservationId: null,
+      }],
+    },
+    requestCount: 0,
+    status: 200,
+  };
+
+  const organizerPage = await openEventsPage();
+  try {
+    await organizerPage.page.setViewportSize({ width: 375, height: 812 });
+    await organizerPage.page.locator('.event-edit-button').waitFor();
+    await organizerPage.page.locator('#organizer-tools').waitFor({ state: 'visible' });
+    await assertVisibleButtonsMeetTouchTarget(organizerPage.page);
+
+    await organizerPage.page.locator('.event-edit-button').click();
+    await organizerPage.page.locator('#event-cancel-edit').waitFor({ state: 'visible' });
+    await assertVisibleButtonsMeetTouchTarget(organizerPage.page);
+  } finally {
+    await organizerPage.context.close();
   }
 });
 
