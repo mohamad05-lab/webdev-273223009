@@ -109,14 +109,16 @@ How I checked: Ran the AC-16 ownership test against an isolated PostgreSQL datab
 
 The temporary database was removed afterward. No production records were affected.
 
-The complete automated suite passed 91 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.29% for lines, 89.34% for branches and 94.12% for functions.
+CE-05 verification: login and Google account-link POSTs without an Origin header returned HTTP 403. Same-origin password sign-in and account linking, and the Google OAuth callback flow, remained functional in tests using synthetic accounts and a mocked Google client. No live Google requests were made.
+
+The complete automated suite passed 93 tests with zero failures or skips. Service coverage was 100% for lines, branches and functions. Overall coverage was 95.29% for lines, 90.22% for branches and 94.12% for functions.
 
 ## 7. Known gaps, ranked by risk
 
 The CE-01 reservation role gap has been addressed: the shared service rejects organizers, and HTTP/MCP regression tests cover the denial.
 
 1. **MEDIUM — Shared organizer privileges (intentional):** Organizers form a shared events management team, and any authenticated organizer may edit any event. This policy is documented in `SPEC.md` and verified by AC-20. The benefit is collaboration without per-event ownership bookkeeping; the security trade-off is that a compromised or misused organizer account can change any event, subject to normal validation and capacity rules.
-2. **MEDIUM — Origin validation:** Login and Google account linking accept a missing `Origin` header. Rejecting missing origins would make these checks stricter; current behavior is confirmed in source.
+2. **LOW — Origin compatibility limitation:** Login and Google account-link POSTs require an `Origin` matching the request origin or configured `PUBLIC_BASE_URL`; missing or mismatched values receive 403. Clients or proxies that omit, strip or rewrite Origin cannot use these POST routes unless their forwarded host/protocol and public base URL are configured consistently. The Google OAuth callback remains a state-and-cookie-checked GET and is unaffected.
 3. **MEDIUM — Deployment reliability:** A deployment timed out for an unknown reason. This leaves availability risk unresolved; deployment logs and monitoring are needed to identify the cause.
 4. **MEDIUM — Security verification:** An independent full secrets-history scan and direct inspection of production cookie flags remain outstanding. Without these, historical exposure and deployed cookie behavior are not confirmed.
 5. **LOW — Live provider integrations:** Google OAuth and Gemini have not been verified using real provider credentials. This limits confidence in production integrations; automated tests use fake clients and manual event entry remains available.

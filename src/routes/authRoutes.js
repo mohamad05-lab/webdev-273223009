@@ -25,7 +25,7 @@ function isAllowedOrigin(req) {
       return null;
     }
   }
-  return !origin || allowedOrigins.has(origin);
+  return Boolean(origin) && allowedOrigins.has(origin);
 }
 
 function cookieOptions(req, path) {

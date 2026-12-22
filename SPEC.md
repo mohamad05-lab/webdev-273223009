@@ -32,6 +32,7 @@ Club events.
 - Local: Users sign in with their email and password. Passwords are stored as bcrypt hashes.
 - Provider: Sign in with Google using OAuth 2.0.
 - Linking: Google sign-in is linked to an existing account only after verified email matching and confirmation of account ownership.
+- Origin protection: Password sign-in and Google account-link POSTs require an Origin matching the request origin or configured public base URL; missing or mismatched origins receive 403. The Google OAuth callback remains a state-and-cookie-checked GET and does not use this POST Origin check. Clients or proxies that omit or strip Origin cannot use these POST routes.
 
 ## MCP tools
 <!-- At least three tools your own MCP server exposes over this project's data.
