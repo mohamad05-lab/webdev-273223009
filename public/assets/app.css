@@ -285,7 +285,7 @@ button:hover {
 
 .suggestion-button:disabled {
   border-color: #9eaaa0;
-  color: #64746c;
+  color: #4b5b52;
   cursor: wait;
 }
 
@@ -646,6 +646,7 @@ button:hover {
 .reservation-button:disabled {
   border-color: #9eaaa0;
   background: #9eaaa0;
+  color: #172c2a;
   cursor: not-allowed;
 }
 
