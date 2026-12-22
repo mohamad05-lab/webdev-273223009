@@ -15,6 +15,8 @@ const EVENT_ERROR_STATUS = {
   invalid_event_data: 400,
   invalid_suggestion_input: 400,
   event_not_found: 404,
+  event_not_owned: 403,
+  event_owner_required: 403,
   capacity_below_reservations: 409,
 };
 
@@ -72,7 +74,7 @@ router.post(
   requireSameOrigin,
   async (req, res, next) => {
     try {
-      const event = await eventsService.createEvent(req.body);
+      const event = await eventsService.createEvent(req.user.id, req.body);
       return res.status(201).json({ event });
     } catch (error) {
       return handleEventError(error, res, next);
@@ -88,7 +90,7 @@ router.put(
   requireSameOrigin,
   async (req, res, next) => {
     try {
-      const event = await eventsService.updateEvent(req.params.eventId, req.body);
+      const event = await eventsService.updateEvent(req.user.id, req.params.eventId, req.body);
       return res.status(200).json({ event });
     } catch (error) {
       return handleEventError(error, res, next);

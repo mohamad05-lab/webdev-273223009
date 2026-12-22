@@ -17,9 +17,9 @@
 <!-- Pick them now, not on the day. One should show a rule being enforced,
      one should show a boundary between layers, one is yours to choose. -->
 
-1. `src/services/reservationsService.js`, because it enforces reservation rules and prevents overbooking.
-2. `src/routes/reservationsRoutes.js`, because it connects HTTP requests to business logic.
-3. `src/services/eventDescriptionService.js`, because it handles Gemini suggestions, privacy validation and fallback.
+1. `src/services/eventsService.js`, because it assigns event ownership and turns ownership failures into clear business errors.
+2. `src/routes/eventsRoutes.js`, because it passes the signed-in organizer's identity to the service and maps errors to HTTP responses.
+3. `src/data/events.js`, because it writes the owner ID and checks ownership in the same transaction that updates an event.
 
 ## Decisions I can defend
 
@@ -28,20 +28,20 @@
 
 - Stack: Node.js and Express for the backend because they make development with JavaScript simple. PostgreSQL provides reliable data storage and prevents duplicate reservations through database constraints. HTML, CSS and JavaScript keep the frontend simple without requiring a framework.
 - Where the rules live: Services contain business rules, routes handle HTTP requests, and the data layer handles SQL queries. This makes the code easier to maintain and test.
-- Authentication and authorization: Passwords are hashed, sessions use secure cookies in production, and students and organizers have different permissions.
+- Authentication and authorization: Passwords are hashed, sessions use secure cookies in production, and students and organizers have different permissions. Organizers can edit only events they created; the service reports non-owner edits as forbidden, and the data layer checks ownership while the event row is locked.
 - The model, and why that one: Gemini 2.5 Flash is suitable for generating short event descriptions. I wanted a lightweight AI feature that saves organizers time. If the AI fails, organizers can still write descriptions manually.
 - What the MCP server exposes, and what it deliberately does not: Five tools for searching lectures, listing events, viewing personal reservations and reserving places. It does not expose event creation, editing or cancellation.MCP is designed for a dedicated local single-user process, not a shared public service.
-- The database shape: PostgreSQL stores users, events, reservations, sessions and Google account-linking challenges. Database constraints prevent duplicate confirmed reservations.
+- The database shape: PostgreSQL stores users, events, reservations, sessions and Google account-linking challenges. Migration `db/migrations/005_event_ownership.sql` adds a nullable `events.owner_user_id` foreign key. It does not assign arbitrary owners to existing events, so legacy events remain ownerless and uneditable until ownership is verified. Existing events and reservations are preserved. If an owner account is deleted, the foreign key sets the owner to `NULL`. Database constraints also prevent duplicate confirmed reservations.
 
 ## How I know it works
 
 <!-- Evidence, not claims. Which tests prove which acceptance criteria, what the
      coverage numbers are and what they do not tell you, what you checked by hand. -->
 
-- All 101 automated tests passed with no failures or skipped tests.
+- All 111 automated tests passed with no failures or skipped tests, using the isolated local PostgreSQL test database.
 - Service coverage is 100% for lines, branches and functions.
-- Overall coverage is 95.23% for lines, 90.21% for branches and 94.29% for functions.
-- Tests verify reservation capacity, duplicate prevention, user permissions and authentication.
+- Overall coverage is 95.30% for lines, 90.41% for branches and 94.34% for functions.
+- Tests verify reservation capacity, duplicate prevention, authentication, and that only an event's owner can edit it. A regression test verifies a legacy ownerless event and its reservation remain unchanged when an organizer tries to edit it.
 - All four GitHub Actions jobs passed.
 - Render successfully deployed the application.
 - I manually verified organizer login, the events list and available places on the live website.
@@ -54,7 +54,8 @@
 
 <!-- List your gaps before the committee does. Ranked by risk, from READINESS.md. -->
 - Live Google sign-in and account linking have been verified in Testing mode. Live Gemini integration remains unverified.
-- All organizers can edit any event, which creates a security trade-off.
+- Legacy events remain ownerless and cannot be edited until their ownership is verified; the migration deliberately does not guess or backfill owners.
+- Event deletion is not implemented. Any future delete operation must enforce the same owner check and preserve the reservation policy.
 - Personal information filtering cannot detect every type of sensitive information.
 - Some UI accessibility checks remain incomplete.
 - The application has not been load tested.

@@ -8,6 +8,7 @@ async function listUpcomingEvents(userId) {
             events.description,
             events.starts_at,
             events.capacity,
+            events.owner_user_id,
             my_reservation.id AS reservation_id,
             GREATEST(
               events.capacity::bigint - COUNT(reservations.id)
@@ -33,23 +34,26 @@ async function listUpcomingEvents(userId) {
   return result.rows;
 }
 
-async function createEvent({ title, startsAt, capacity, description }) {
+async function createEvent({ title, startsAt, capacity, description, ownerUserId }) {
   const result = await pool.query(
-    `INSERT INTO events (title, description, starts_at, capacity)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO events (title, description, starts_at, capacity, owner_user_id)
+     VALUES ($1, $2, $3, $4, $5)
      RETURNING id, title, description, starts_at, capacity`,
-    [title, description, startsAt, capacity],
+    [title, description, startsAt, capacity, ownerUserId],
   );
   return result.rows[0];
 }
 
-async function updateEvent(eventId, { title, startsAt, capacity, description }) {
+async function updateEvent(eventId, ownerUserId, { title, startsAt, capacity, description }) {
   return withTransaction(async (client) => {
     const existing = await client.query(
-      'SELECT id FROM events WHERE id = $1 FOR UPDATE',
+      'SELECT id, owner_user_id FROM events WHERE id = $1 FOR UPDATE',
       [eventId],
     );
     if (existing.rowCount === 0) return { kind: 'not_found' };
+    if (!ownerUserId || existing.rows[0].owner_user_id !== ownerUserId) {
+      return { kind: 'not_owner' };
+    }
 
     const reservations = await client.query(
       `SELECT count(*)::integer AS count

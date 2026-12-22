@@ -522,6 +522,7 @@ test('organizer event cards do not show the reserve control', async () => {
         capacity: 5,
         availablePlaces: 5,
         reservationId: null,
+        canEdit: true,
       }],
     },
     requestCount: 0,
@@ -546,6 +547,46 @@ test('organizer event cards do not show the reserve control', async () => {
   }
 });
 
+test('AC-20 organizer UI shows edit controls only for owned events', async () => {
+  apiScenario = {
+    kind: 'response',
+    payload: {
+      canManageEvents: true,
+      events: [{
+        id: 'owned-event',
+        title: 'Owned event',
+        date: '2027-01-01T18:00:00.000Z',
+        capacity: 5,
+        availablePlaces: 5,
+        reservationId: null,
+        canEdit: true,
+      }, {
+        id: 'other-organizer-event',
+        title: 'Another organizer event',
+        date: '2027-01-02T18:00:00.000Z',
+        capacity: 5,
+        availablePlaces: 5,
+        reservationId: null,
+        canEdit: false,
+      }],
+    },
+    requestCount: 0,
+    status: 200,
+  };
+
+  const { context, page } = await openEventsPage();
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#events-state').dataset.state === 'success',
+    );
+    assert.equal(await page.locator('[data-edit-event-id]').count(), 1);
+    assert.equal(await page.locator('[data-edit-event-id="owned-event"]').count(), 1);
+    assert.equal(await page.locator('[data-edit-event-id="other-organizer-event"]').count(), 0);
+  } finally {
+    await context.close();
+  }
+});
+
 test('student and organizer event buttons meet the 44px touch-target minimum', async () => {
   apiScenario = {
     kind: 'response',
@@ -558,6 +599,7 @@ test('student and organizer event buttons meet the 44px touch-target minimum', a
         capacity: 5,
         availablePlaces: 5,
         reservationId: null,
+        canEdit: false,
       }],
     },
     requestCount: 0,
@@ -584,6 +626,7 @@ test('student and organizer event buttons meet the 44px touch-target minimum', a
         capacity: 5,
         availablePlaces: 5,
         reservationId: null,
+        canEdit: true,
       }],
     },
     requestCount: 0,
@@ -952,6 +995,7 @@ test('visible text meets 4.5:1 contrast and does not overlap at the required wid
               capacity: 10,
               availablePlaces: 0,
               reservationId: null,
+              canEdit: false,
             },
             {
               id: 'reserved-event',
@@ -961,6 +1005,7 @@ test('visible text meets 4.5:1 contrast and does not overlap at the required wid
               capacity: 10,
               availablePlaces: 8,
               reservationId: 'synthetic-reservation',
+              canEdit: false,
             },
           ],
         },
@@ -982,6 +1027,7 @@ test('visible text meets 4.5:1 contrast and does not overlap at the required wid
             capacity: 10,
             availablePlaces: 4,
             reservationId: null,
+            canEdit: true,
           }],
         },
       },
@@ -1104,6 +1150,7 @@ test('student can sign in, reserve, cancel, and sign out using only the keyboard
         capacity: 5,
         availablePlaces: apiScenario.reserved ? 4 : 5,
         reservationId: apiScenario.reserved ? 'synthetic-reservation' : null,
+        canEdit: false,
       }],
     }),
     onReserve: () => { apiScenario.reserved = true; },

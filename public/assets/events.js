@@ -131,7 +131,9 @@ function createEventCard(event, isOrganizer) {
   if (event.reservationId) {
     reservationStatus.textContent = 'You have a reservation.';
   } else if (isOrganizer) {
-    reservationStatus.textContent = 'Only students can reserve a place.';
+    reservationStatus.textContent = event.canEdit
+      ? 'Only students can reserve a place.'
+      : 'You can only edit events you created.';
   } else if (event.availablePlaces === 0) {
     reservationStatus.textContent = 'This event is full.';
   } else {
@@ -157,7 +159,7 @@ function createEventCard(event, isOrganizer) {
     reservationControls.append(reservationStatus);
   }
 
-  if (isOrganizer) {
+  if (isOrganizer && event.canEdit === true) {
     const editButton = document.createElement('button');
     editButton.className = 'event-edit-button';
     editButton.type = 'button';
@@ -217,7 +219,7 @@ function toLocalDateTime(value) {
 
 function editEvent(eventId) {
   const event = currentEvents.get(eventId);
-  if (!event) return;
+  if (!event || event.canEdit !== true) return;
 
   eventForm.dataset.eventId = event.id;
   eventEditorTitle.textContent = 'Edit event';
@@ -281,7 +283,12 @@ async function saveEvent(event) {
     if (response.status === 400) {
       showEventFormMessage('error', 'Enter a title, a future date, and a positive whole-number capacity.');
     } else if (response.status === 403) {
-      showEventFormMessage('error', 'Only organizers can create or edit events.');
+      showEventFormMessage(
+        'error',
+        isEditing
+          ? 'You can only edit events you created.'
+          : 'You do not have permission to create events.',
+      );
     } else if (response.status === 404) {
       showEventFormMessage('error', 'This event no longer exists. Refresh the event list and try again.');
     } else if (response.status === 409) {
@@ -521,6 +528,7 @@ retryButton.addEventListener('click', loadEvents);
 eventsList.addEventListener('click', (event) => {
   const editButton = event.target.closest('button[data-edit-event-id]');
   if (editButton && canManageEvents) {
+    if (!currentEvents.get(editButton.dataset.editEventId)?.canEdit) return;
     editEvent(editButton.dataset.editEventId);
     return;
   }

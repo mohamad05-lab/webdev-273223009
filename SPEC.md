@@ -86,9 +86,9 @@ I would keep the current implementation for now because it correctly prevents du
 
 ### Organizer event management policy
 
-Organizers form a shared events management team. Any authenticated organizer may create events and edit any event, regardless of which organizer created it. Students cannot create or edit events. There is no per-event organizer ownership restriction.
+Organizers may create events, but only the organizer who created an event may edit it. The API returns `canEdit` for each event so the website shows edit controls only to that owner; the service and data layer enforce the same rule, and another organizer receives HTTP 403. Students cannot create or edit events.
 
-This shared access makes it easier for organizers to collaborate and cover one another's work. The trade-off is that a compromised or misused organizer account can change any event, not just events created by that person. Normal event validation and capacity rules still apply.
+The ownership migration adds a nullable owner reference without assigning owners to existing events. Those legacy events and their reservations remain in place, but no organizer can edit a legacy event unless its ownership is established through a separately approved data process. The application currently has no event-deletion feature; any future deletion operation must enforce the same owner check and preserve the reservation policy.
 
 ## Acceptance criteria
 
@@ -113,7 +113,7 @@ This shared access makes it easier for organizers to collaborate and cover one a
 - [AC-17] Unauthenticated reservation and cancellation requests return 401 without database changes.
 - [AC-18] A nonexistent event or reservation returns 404.
 - [AC-19] A database failure returns 500 without partial changes.
-- [AC-20] Any authenticated organizer can edit an event created by another organizer, and the changes are saved.
+- [AC-20] An organizer can edit only events they own; another organizer's event and a legacy event without a verified owner return 403 and remain unchanged.
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
@@ -133,7 +133,7 @@ This shared access makes it easier for organizers to collaborate and cover one a
 | AC-17 | `test/reservationsApi.test.js`: “AC-17 unauthenticated reserve and cancel requests return 401 without changes” |
 | AC-18 | `test/reservationsApi.test.js`: “AC-18 nonexistent event or reservation returns 404” |
 | AC-19 | `test/reservationsApi.test.js`: “AC-19 database failure returns 500 without partial changes” |
-| AC-20 | `test/eventsManagementApi.test.js`: “AC-20 an organizer can edit an event created by another organizer” |
+| AC-20 | `test/events.test.js`: owner-specific edit permissions, owner assignment and service denial; `test/eventsManagementApi.test.js`: owner-only edit and unchanged legacy event; `test/events.browser.test.js`: owner-only edit controls |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
@@ -143,4 +143,5 @@ This shared access makes it easier for organizers to collaborate and cover one a
 - No Slice 1 behavior was missed or reinterpreted. The approved AC-9 clarification separates the GitHub Codespaces private-port gate from the Club Events session redirect. AC-9 and AC-11 were manually verified earlier and now also have automated integration tests. The AC-10 automated test covers the service's event data mapping; browser rendering was verified manually.
 - AC-7 is covered by the isolated-database Google-linking integration test. The test uses a fake Google client and confirms an existing account's password before linking a verified matching email; it does not create Google-only accounts.
 - AC-8 uses fake Gemini clients to verify validated suggestions, invalid responses, missing configuration, provider failures, and timeouts. Manual descriptions remain available and are saved through the organizer event API.
+- AC-20 is enforced using the event creator's user ID. Legacy events remain ownerless after migration and cannot be edited; the migration does not backfill ownership or alter reservations.
 - AC-9's isolated-database API test verifies an unauthenticated `/events` request returns `302` with `Location: /login`. AC-11's test inserts an event, confirms it appears in the list, deletes it directly from the isolated test database, then confirms a refreshed list omits it.

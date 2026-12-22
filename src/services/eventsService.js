@@ -46,6 +46,12 @@ function toApiEvent(event) {
   };
 }
 
+function requireOrganizerId(organizerId) {
+  if (!organizerId) {
+    throw new EventError('event_owner_required', 'Organizer identity is required');
+  }
+}
+
 async function listUpcomingEvents(userId) {
   const events = await eventsData.listUpcomingEvents(userId);
   return events.map((event) => ({
@@ -56,11 +62,16 @@ async function listUpcomingEvents(userId) {
     ...(event.description ? { description: event.description } : {}),
     availablePlaces: event.available_places,
     reservationId: event.reservation_id ?? null,
+    canEdit: typeof userId === 'string' && event.owner_user_id === userId,
   }));
 }
 
-async function createEvent(input) {
-  const event = await eventsData.createEvent(normalizeEvent(input));
+async function createEvent(organizerId, input) {
+  requireOrganizerId(organizerId);
+  const event = await eventsData.createEvent({
+    ...normalizeEvent(input),
+    ownerUserId: organizerId,
+  });
   return toApiEvent(event);
 }
 
@@ -68,11 +79,15 @@ async function suggestDescription(input) {
   return eventDescriptionService.suggestDescription(input);
 }
 
-async function updateEvent(eventId, input) {
+async function updateEvent(organizerId, eventId, input) {
+  requireOrganizerId(organizerId);
   const event = normalizeEvent(input);
-  const result = await eventsData.updateEvent(eventId, event);
+  const result = await eventsData.updateEvent(eventId, organizerId, event);
   if (result.kind === 'not_found') {
     throw new EventError('event_not_found', 'Event not found');
+  }
+  if (result.kind === 'not_owner') {
+    throw new EventError('event_not_owned', 'Only the event owner may edit it');
   }
   if (result.kind === 'capacity_conflict') {
     throw new EventError(

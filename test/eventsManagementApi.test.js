@@ -260,9 +260,9 @@ databaseTest('an organizer can edit an existing event', async (context) => {
   eventTitles.push(originalTitle, title);
 
   await pool.query(
-    `INSERT INTO events (id, title, starts_at, capacity)
-     VALUES ($1, $2, now() + interval '48 hours', 5)`,
-    [eventId, originalTitle],
+    `INSERT INTO events (id, title, starts_at, capacity, owner_user_id)
+     VALUES ($1, $2, now() + interval '48 hours', 5, $3)`,
+    [eventId, originalTitle, organizerId],
   );
   const response = await request(`/api/events/${eventId}`, {
     method: 'PUT',
@@ -277,14 +277,14 @@ databaseTest('an organizer can edit an existing event', async (context) => {
   assert.equal(body.event.capacity, 6);
 });
 
-databaseTest('AC-20 an organizer can edit an event created by another organizer', async (context) => {
+databaseTest('AC-20 organizers can edit only events they own', async (context) => {
   const {
     eventTitles,
     organizerId,
     secondOrganizerId,
     tokens,
   } = await createFixture(context, { includeSecondOrganizer: true });
-  const title = `Exercise 5 shared organizer event ${randomUUID()}`;
+  const title = `Exercise 5 owned event ${randomUUID()}`;
   const createdDate = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
   const createResponse = await request('/api/events', {
     method: 'POST',
@@ -299,17 +299,106 @@ databaseTest('AC-20 an organizer can edit an event created by another organizer'
   const updatedTitle = `${title} updated by the team`;
   const updatedDate = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
   eventTitles.push(updatedTitle);
-  const updateResponse = await request(`/api/events/${created.event.id}`, {
+
+  const unauthorizedUpdate = await request(`/api/events/${created.event.id}`, {
     method: 'PUT',
     token: tokens.get(secondOrganizerId),
     body: { title: updatedTitle, date: updatedDate, capacity: 5 },
   });
-  const updated = await updateResponse.json();
+  assert.equal(unauthorizedUpdate.status, 403);
+  assert.deepEqual(await unauthorizedUpdate.json(), { error: 'event_not_owned' });
+  const unchanged = await pool.query(
+    'SELECT title, starts_at, capacity FROM events WHERE id = $1',
+    [created.event.id],
+  );
+  assert.equal(unchanged.rows[0].title, title);
+  assert.equal(unchanged.rows[0].starts_at.toISOString(), createdDate);
+  assert.equal(unchanged.rows[0].capacity, 4);
 
-  assert.equal(updateResponse.status, 200);
+  const ownerListResponse = await request('/api/events', { token: tokens.get(organizerId) });
+  const ownerList = await ownerListResponse.json();
+  assert.equal(ownerList.events.find((event) => event.id === created.event.id).canEdit, true);
+  const otherOrganizerListResponse = await request('/api/events', {
+    token: tokens.get(secondOrganizerId),
+  });
+  const otherOrganizerList = await otherOrganizerListResponse.json();
+  assert.equal(
+    otherOrganizerList.events.find((event) => event.id === created.event.id).canEdit,
+    false,
+  );
+
+  const ownerUpdate = await request(`/api/events/${created.event.id}`, {
+    method: 'PUT',
+    token: tokens.get(organizerId),
+    body: { title: updatedTitle, date: updatedDate, capacity: 5 },
+  });
+  const updated = await ownerUpdate.json();
+
+  assert.equal(ownerUpdate.status, 200);
   assert.equal(updated.event.title, updatedTitle);
   assert.equal(updated.event.date, updatedDate);
   assert.equal(updated.event.capacity, 5);
+});
+
+databaseTest('AC-20 legacy events remain ownerless and cannot be edited', async (context) => {
+  const { eventTitles, organizerId, studentIds, tokens } = await createFixture(context);
+  const title = `Exercise 5 legacy event ${randomUUID()}`;
+  const eventId = randomUUID();
+  const startsAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+  eventTitles.push(title);
+
+  await pool.query(
+    `INSERT INTO events (id, title, starts_at, capacity)
+     VALUES ($1, $2, $3, 5)`,
+    [eventId, title, startsAt],
+  );
+  await pool.query(
+    `INSERT INTO reservations (event_id, user_id)
+     VALUES ($1, $2)`,
+    [eventId, studentIds[0]],
+  );
+
+  const listed = await request('/api/events', { token: tokens.get(organizerId) });
+  const legacyEvent = (await listed.json()).events.find((event) => event.id === eventId);
+  assert.equal(legacyEvent.canEdit, false);
+  const before = await pool.query(
+    `SELECT events.owner_user_id, events.title, events.starts_at, events.capacity,
+            count(reservations.id)::integer AS reservation_count
+     FROM events
+     LEFT JOIN reservations ON reservations.event_id = events.id
+     WHERE events.id = $1
+     GROUP BY events.id`,
+    [eventId],
+  );
+  assert.equal(before.rows[0].owner_user_id, null);
+  assert.equal(before.rows[0].reservation_count, 1);
+
+  const response = await request(`/api/events/${eventId}`, {
+    method: 'PUT',
+    token: tokens.get(organizerId),
+    body: {
+      title: `${title} changed`,
+      date: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+      capacity: 6,
+    },
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: 'event_not_owned' });
+
+  const after = await pool.query(
+    `SELECT events.owner_user_id, events.title, events.starts_at, events.capacity,
+            count(reservations.id)::integer AS reservation_count
+     FROM events
+     LEFT JOIN reservations ON reservations.event_id = events.id
+     WHERE events.id = $1
+     GROUP BY events.id`,
+    [eventId],
+  );
+  assert.equal(after.rows[0].owner_user_id, null);
+  assert.equal(after.rows[0].title, title);
+  assert.equal(after.rows[0].starts_at.toISOString(), startsAt.toISOString());
+  assert.equal(after.rows[0].capacity, 5);
+  assert.equal(after.rows[0].reservation_count, 1);
 });
 
 databaseTest('an organizer cannot lower capacity below confirmed reservations', async (context) => {
@@ -320,9 +409,9 @@ databaseTest('an organizer cannot lower capacity below confirmed reservations', 
   eventTitles.push(title);
 
   await pool.query(
-    `INSERT INTO events (id, title, starts_at, capacity)
-     VALUES ($1, $2, $3, 3)`,
-    [eventId, title, startsAt],
+    `INSERT INTO events (id, title, starts_at, capacity, owner_user_id)
+     VALUES ($1, $2, $3, 3, $4)`,
+    [eventId, title, startsAt, organizerId],
   );
   await pool.query(
     `INSERT INTO reservations (event_id, user_id)
