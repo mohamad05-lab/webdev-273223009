@@ -38,12 +38,13 @@
 <!-- Evidence, not claims. Which tests prove which acceptance criteria, what the
      coverage numbers are and what they do not tell you, what you checked by hand. -->
 
+- All 101 automated tests passed with no failures or skipped tests.
 - Service coverage is 100% for lines, branches and functions.
-- Overall coverage is 95.29% for lines, 90.22% for branches and 94.12% for functions.
+- Overall coverage is 95.23% for lines, 90.21% for branches and 94.29% for functions.
 - Tests verify reservation capacity, duplicate prevention, user permissions and authentication.
 - All four GitHub Actions jobs passed.
 - Render successfully deployed the application.
-- I manually verified organizer login, the events list and available places on the live website.
+- I manually verified organizer login, the events list and available places on the live website.- I manually verified secure sign-out and signing back in on the live website.
 - High test coverage does not guarantee that the application has no bugs.
 
 ## What is wrong with it
