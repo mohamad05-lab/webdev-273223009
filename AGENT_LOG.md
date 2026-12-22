@@ -145,3 +145,11 @@ Changed in review:
 - Documentation and architecture: Updated READINESS.md and docs/UI.md, preserving the AI-assistance disclosure and existing test results. SPEC.md has an Architecture section with a prose request-flow description, but no architecture table; it was not edited.
 - Went wrong: The deployment health-check timeout could not be explained from the compared commits. The loading test does not measure its checklist's approximately 100 ms target, so that item remains unticked.
 - Changed by hand: This log entry records prior Exercise 4 work and user-reported observations separately. No application code was changed in this documentation update; no commit or push was made.
+
+## 2026-12-22 · Lab 5 self-review compilation
+
+- Goal: Record the CE-01–CE-07 self-review findings, resolutions, local commit hashes and available test evidence, while keeping them separate from the required classmate review.
+- Delegated: None for this compilation. Used the existing project records, current tests, local Git history and the Exercise 5 checker.
+- Checkpoints: Created `SELF_REVIEW.md` with the CE findings and evidence. `node checks/ex5.mjs` reported 3/6 checks passed: REVIEW.md is absent, the R-numbered test-before-fix history is absent, and no `test(Rn)` commit exists. Traceability passed. The checker reports DEFENSE.md as written, but manual inspection found its answer sections remain blank.
+- Went wrong: No classmate review was available, so no R findings, peer verdicts or replies could be recorded. Usage records are session-level and do not provide per-CE attribution; unavailable values remain unknown.
+- Changed by hand: Added `SELF_REVIEW.md`, appended this log entry and documented available/unknown usage in `USAGE.md`. Did not create or modify REVIEW.md, did not invent peer feedback, and left DEFENSE.md unchanged. No code change, commit or push was made.
